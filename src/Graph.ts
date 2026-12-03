@@ -2,16 +2,21 @@
 // on the themed surface, with the mask's histogram behind the curve. Dragging
 // shapes the curve through the interactive fit, 4 EV per plot height around
 // the pointer, one commit per gesture; double-click resets the nine bands.
-// The ink follows the resolved surface brightness, so light themes stay legible.
+// The ink is the theme's text, border and warning colours as the host resolves
+// them, so every theme stays legible.
 
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { curveSamples, gainAt, interactiveEdit, nodeGains, type Fit } from "./curve";
+import { curveSamples, gainAt, interactiveEdit, type Fit } from "./curve";
 import {
+  AXIS_PX,
+  GAIN_LABEL_GAP,
+  NODE_RADIUS,
   cursorLine,
   dragStep,
   evToX,
   gainToY,
   graphHeight,
+  graphTooltip,
   histogramHeights,
   influenceRadius,
   nodeAt,
@@ -22,26 +27,30 @@ import {
   type PlotRect,
 } from "./graph-model";
 import type { LogHistogram } from "./measure";
-import { CENTERS_PARAMS, DEFAULT_PARAMS, sigmaOf } from "./model";
+import { CENTERS_PARAMS, DEFAULT_PARAMS, UI_SAMPLES, sigmaOf } from "./model";
 import { deriveAll, fitOf, readParams } from "./params";
 import { api, h } from "./runtime";
 import { store } from "./store";
 
-/** darktable's warning orange, (0.75, 0.5, 0). */
-export const WARN_COLOUR = "rgb(191, 128, 0)";
-
-interface Ink {
+/** The graph's colours, resolved for the canvas. */
+export interface Ink {
   fg: string;
   faint: string;
   fill: string;
+  warn: string;
 }
 
-function inkFor(canvas: HTMLCanvasElement): Ink {
-  const m = getComputedStyle(canvas).backgroundColor.match(/\d+(?:\.\d+)?/g);
-  const dark = m ? (Number(m[0]) + Number(m[1]) + Number(m[2])) / (3 * 255) < 0.5 : true;
-  return dark
-    ? { fg: "rgba(235, 235, 235, 0.92)", faint: "rgba(235, 235, 235, 0.2)", fill: "rgba(235, 235, 235, 0.16)" }
-    : { fg: "rgba(25, 25, 25, 0.9)", faint: "rgba(25, 25, 25, 0.2)", fill: "rgba(25, 25, 25, 0.14)" };
+/** The axis labels' type: the kit's smallest size in px and the interface's family. */
+export interface AxisType {
+  px: number;
+  family: string;
+}
+
+/** The axis type from the host's resolved tokens, which carry Larger text and
+ *  the theme's font; the normal size and a generic family until they resolve. */
+export function axisType(text2xs: string, fontFamily: string): AxisType {
+  const px = Number.parseFloat(text2xs);
+  return { px: Number.isFinite(px) && px > 0 ? px : AXIS_PX, family: fontFamily || "sans-serif" };
 }
 
 export interface GraphState {
@@ -51,6 +60,9 @@ export interface GraphState {
   mouseX: number | null;
   cursorEv: number | null;
   unstable: boolean;
+  /** Every band at 0: the stage applies no gain, so the curve is drawn flat
+   *  rather than with the fit's ripple. */
+  atRest: boolean;
 }
 
 const evLabel = (ev: number) => (ev === 0 ? "+0" : `−${-ev}`);
@@ -65,8 +77,9 @@ function warningMark(ctx: CanvasRenderingContext2D, x: number, y: number): void 
   ctx.fill();
 }
 
-export function drawGraph(ctx: CanvasRenderingContext2D, width: number, height: number, ink: Ink, s: GraphState): void {
-  const r: PlotRect = plotRect(width, height);
+export function drawGraph(ctx: CanvasRenderingContext2D, width: number, height: number, ink: Ink, s: GraphState, type: AxisType): void {
+  const r: PlotRect = plotRect(width, height, type.px);
+  const gainEv = (ev: number) => (s.atRest ? 0 : Math.log2(gainAt(ev, s.fit)));
   const segment = (x0: number, y0: number, x1: number, y1: number) => {
     ctx.beginPath();
     ctx.moveTo(x0, y0);
@@ -74,7 +87,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, width: number, height: 
     ctx.stroke();
   };
   ctx.clearRect(0, 0, width, height);
-  ctx.font = "9px sans-serif";
+  ctx.font = `${type.px}px ${type.family}`;
 
   ctx.strokeStyle = ink.faint;
   ctx.lineWidth = 1;
@@ -88,21 +101,27 @@ export function drawGraph(ctx: CanvasRenderingContext2D, width: number, height: 
   ctx.textBaseline = "bottom";
   for (const ev of CENTERS_PARAMS) ctx.fillText(evLabel(ev), evToX(ev, r), r.y - 2);
   ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  for (const g of [2, 1, 0, -1, -2]) ctx.fillText(gainLabel(g), r.x + r.w + 3, gainToY(g, r));
+  // "+2" hangs below the top gridline, where centring it would put it on the
+  // EV row beside "+0".
+  for (const g of [2, 1, 0, -1, -2]) {
+    ctx.textBaseline = g === 2 ? "top" : "middle";
+    ctx.fillText(gainLabel(g), r.x + r.w + GAIN_LABEL_GAP, g === 2 ? r.y + 1 : gainToY(g, r));
+  }
 
   if (s.histogram) {
     const heights = histogramHeights(s.histogram, r);
     const floor = r.y + r.h;
     ctx.fillStyle = ink.fill;
+    ctx.globalAlpha = 0.16;
     ctx.beginPath();
     ctx.moveTo(r.x, floor);
     heights.forEach((bh, k) => ctx.lineTo(r.x + (k / (heights.length - 1)) * r.w, floor - bh));
     ctx.lineTo(r.x + r.w, floor);
     ctx.closePath();
     ctx.fill();
+    ctx.globalAlpha = 1;
     const warn = overflowWarnings(s.histogram);
-    ctx.fillStyle = WARN_COLOUR;
+    ctx.fillStyle = ink.warn;
     if (warn.highlights) warningMark(ctx, r.x + r.w - 8, r.y + 8);
     if (warn.shadows) warningMark(ctx, r.x + 8, r.y + 8);
   }
@@ -112,8 +131,8 @@ export function drawGraph(ctx: CanvasRenderingContext2D, width: number, height: 
   segment(r.x, gainToY(0, r), r.x + r.w, gainToY(0, r));
   ctx.globalAlpha = 1;
 
-  const samples = curveSamples(s.fit);
-  ctx.strokeStyle = s.unstable || !s.fit.valid ? WARN_COLOUR : ink.fg;
+  const samples = s.atRest ? new Float64Array(UI_SAMPLES) : curveSamples(s.fit);
+  ctx.strokeStyle = s.unstable || !s.fit.valid ? ink.warn : ink.fg;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   samples.forEach((g, k) => {
@@ -126,16 +145,16 @@ export function drawGraph(ctx: CanvasRenderingContext2D, width: number, height: 
   const lit = s.hoverNode ?? (s.cursorEv !== null ? nodeNear(s.cursorEv) : null);
   ctx.fillStyle = ink.fg;
   ctx.strokeStyle = ink.fg;
-  nodeGains(s.fit).forEach((gain, i) => {
-    const x = evToX(CENTERS_PARAMS[i], r);
-    const y = gainToY(Math.log2(gain), r);
+  CENTERS_PARAMS.forEach((ev, i) => {
+    const x = evToX(ev, r);
+    const y = gainToY(gainEv(ev), r);
     ctx.lineWidth = 6;
     ctx.globalAlpha = 0.3;
     segment(x, gainToY(0, r), x, y);
     ctx.globalAlpha = 1;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(x, y, 4, 0, 2 * Math.PI);
+    ctx.arc(x, y, NODE_RADIUS, 0, 2 * Math.PI);
     if (i === lit) ctx.fill();
     else ctx.stroke();
   });
@@ -144,13 +163,13 @@ export function drawGraph(ctx: CanvasRenderingContext2D, width: number, height: 
     const ev = xToEv(s.mouseX, r);
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(s.mouseX, gainToY(Math.log2(gainAt(ev, s.fit)), r), influenceRadius(s.fit.sigma, r), 0, 2 * Math.PI);
+    ctx.arc(s.mouseX, gainToY(gainEv(ev), r), influenceRadius(s.fit.sigma, r), 0, 2 * Math.PI);
     ctx.stroke();
   }
 
   if (s.cursorEv !== null) {
     const c = cursorLine(s.cursorEv, r);
-    ctx.strokeStyle = c.outside ? WARN_COLOUR : ink.fg;
+    ctx.strokeStyle = c.outside ? ink.warn : ink.fg;
     ctx.lineWidth = c.outside ? 3 : 1;
     segment(c.x, r.y, c.x, r.y + r.h);
   }
@@ -178,12 +197,12 @@ export function ToneGraph() {
   const [width, setWidth] = useState(240);
   const [hoverNode, setHoverNode] = useState<number | null>(null);
   const [mouseX, setMouseX] = useState<number | null>(null);
-  const [epoch, setEpoch] = useState(0);
+  const tokens = api().ui.useResolvedTokens();
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<Drag | null>(null);
-  const inkRef = useRef<{ epoch: number; ink: Ink } | null>(null);
   const height = graphHeight(width);
+  const type = axisType(tokens.text2xs, tokens.fontFamily);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -196,15 +215,6 @@ export function ToneGraph() {
     return () => ro.disconnect();
   }, []);
 
-  // The theme writes its CSS variables before it sets the id.
-  useEffect(
-    () =>
-      api().stores.useThemeStore.subscribe((state, previous) => {
-        if (state.activeId !== previous.activeId) setEpoch((n) => n + 1);
-      }),
-    [],
-  );
-
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -216,25 +226,21 @@ export function ToneGraph() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (inkRef.current?.epoch !== epoch) inkRef.current = { epoch, ink: inkFor(canvas) };
-    drawGraph(ctx, width, height, inkRef.current.ink, {
-      fit: fitOf(readParams(paramBag)),
+    const ink: Ink = { fg: tokens.textPrimary, faint: tokens.borderSubtle, fill: tokens.textMuted, warn: tokens.warning };
+    const p = readParams(paramBag);
+    drawGraph(ctx, width, height, ink, {
+      fit: fitOf(p),
+      atRest: p.bands.every((b) => b === 0),
       histogram,
       hoverNode,
       mouseX,
       cursorEv,
       unstable,
-    });
-  }, [paramBag, histogram, cursorEv, unstable, hoverNode, mouseX, width, height, epoch]);
+    }, type);
+  }, [paramBag, histogram, cursorEv, unstable, hoverNode, mouseX, width, height, tokens]);
 
-  // width is the drawing's CSS width, so zoomed client px map into drawing px; DPR plays no part.
-  const local = (e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }) => {
-    const b = e.currentTarget.getBoundingClientRect();
-    return {
-      x: b.width > 0 ? ((e.clientX - b.left) * width) / b.width : 0,
-      y: b.height > 0 ? ((e.clientY - b.top) * height) / b.height : 0,
-    };
-  };
+  const local = (e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }) =>
+    api().develop.framePoint(e.currentTarget, e.clientX, e.clientY);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 0) return;
@@ -244,7 +250,7 @@ export function ToneGraph() {
 
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const at = local(e);
-    const r = plotRect(width, height);
+    const r = plotRect(width, height, type.px);
     setMouseX(at.x);
     setHoverNode(nodeAt(at.x, r));
     const drag = dragRef.current;
@@ -276,13 +282,13 @@ export function ToneGraph() {
       ref: canvasRef,
       role: "img",
       "aria-label": "Tone equalizer curve",
-      title: "Drag to shape the curve; double-click to reset it",
+      title: graphTooltip(histogram && overflowWarnings(histogram)),
       style: {
         width: "100%",
         height,
         display: "block",
         borderRadius: 3,
-        background: api().ui.tokens.surface0 ?? "var(--color-surface-0)",
+        background: api().ui.tokens.surface0,
         touchAction: "none",
         cursor: api().cursors.resolve("crosshair"),
       },

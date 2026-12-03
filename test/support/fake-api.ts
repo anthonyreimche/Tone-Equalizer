@@ -4,19 +4,22 @@
 // find controls by their labels.
 
 import * as React from "react";
-import { create } from "zustand";
+import { create, type StoreApi } from "zustand";
 import type {
-  ActiveIdState,
+  AppStore,
   ButtonProps,
   CanvasTool,
-  CaptureOptions,
+  DevelopOverlayState,
   DevelopParams,
-  DevelopStoreState,
-  MaskState,
+  DevelopState,
+  FieldProps,
+  Mask,
+  NoticeOptions,
   OverlayRect,
   PanelContribution,
   ParamScope,
   ProcessingStageContribution,
+  ResolvedTokens,
   RowProps,
   SafelightAPI,
   SegmentedControlProps,
@@ -24,17 +27,66 @@ import type {
   SliderProps,
   SlotContribution,
   StackProps,
-  StateCreator,
-  StoreApi,
   ToggleProps,
-  UiKit,
+  UIKit,
+  UITokens,
 } from "../../src/safelight";
 
 const e = React.createElement;
 
 type RenderOptions = NonNullable<Parameters<SafelightAPI["develop"]["renderPhotoFrame"]>[3]>;
+type CaptureOptions = NonNullable<Parameters<SafelightAPI["develop"]["captureFrame"]>[1]>;
 
-const ui: UiKit = {
+/** The develop store's members the extension touches. */
+type FakeDevelopState = Pick<
+  DevelopState,
+  "photoId" | "params" | "previewParams" | "previewParamBag" | "paramBag" | "histogram" | "setDynParams" | "updateMaskBag" | "commitEdit"
+>;
+
+/** The kit's members the extension uses. */
+type FakeUiKit = Pick<UIKit, "Button" | "Select" | "SegmentedControl" | "Toggle" | "Row" | "Stack" | "Field" | "tokens">;
+
+/** The host's members the extension touches. */
+type FakeMembers = Pick<
+  SafelightAPI,
+  | "version"
+  | "extensionId"
+  | "react"
+  | "registerProcessingStage"
+  | "unregisterProcessingStage"
+  | "registerPanel"
+  | "registerSlot"
+  | "unregisterSlot"
+> & {
+  settings: Pick<SafelightAPI["settings"], "get" | "set">;
+  components: Pick<SafelightAPI["components"], "Slider">;
+  ui: FakeUiKit & Pick<SafelightAPI["ui"], "useResolvedTokens" | "notify">;
+  stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
+  cursors: Pick<SafelightAPI["cursors"], "resolve">;
+  develop: Pick<
+    SafelightAPI["develop"],
+    | "useCanvasToolHeld"
+    | "setCanvasTool"
+    | "framePoint"
+    | "useDevelopOverlay"
+    | "captureFrame"
+    | "renderPhotoFrame"
+    | "useParamScope"
+  >;
+};
+
+/** What the fake's useResolvedTokens hands out until a test changes it: the
+ *  canvas ink's tokens, each a string naming itself. */
+export const RESOLVED_TOKENS = {
+  textPrimary: "resolved-text-primary",
+  borderSubtle: "resolved-border-subtle",
+  textMuted: "resolved-text-muted",
+  warning: "resolved-warning",
+  text2xs: "9px",
+  fontFamily: "resolved-font",
+} as const;
+
+const ui: FakeUiKit = {
   Button: ({ variant: _variant, size: _size, active, full: _full, children, ...rest }: ButtonProps) =>
     e("button", { type: "button", "aria-pressed": active, ...rest }, children),
   Select: ({ value, onChange, options, ariaLabel, placeholder, disabled }: SelectProps) =>
@@ -52,10 +104,10 @@ const ui: UiKit = {
         e("button", { key: o.value, type: "button", title: o.title, "aria-pressed": o.value === value, onClick: () => onChange(o.value) }, o.label),
       ),
     ),
-  Toggle: ({ checked, onChange, label, ariaLabel }: ToggleProps) =>
+  Toggle: ({ checked, onChange, label, ariaLabel, title }: ToggleProps) =>
     e(
       "label",
-      null,
+      { title },
       e("input", {
         type: "checkbox",
         checked,
@@ -65,7 +117,8 @@ const ui: UiKit = {
       label,
     ),
   Row: ({ children }: RowProps) => e("div", null, children),
-  Stack: ({ children }: StackProps) => e("div", null, children),
+  Stack: ({ children, style }: StackProps) => e("div", { style }, children),
+  Field: ({ label, children }: FieldProps) => e("div", null, label, children),
   tokens: {
     surface0: "var(--color-surface-0)",
     surface2: "var(--color-surface-2)",
@@ -74,39 +127,52 @@ const ui: UiKit = {
     textSecondary: "var(--color-text-secondary)",
     textMuted: "var(--color-text-muted)",
     accent: "var(--color-accent)",
-  },
+  } as UITokens,
 };
 
-const Slider = ({ label, value, onChange, onCommit, min, max, step }: SliderProps) =>
-  e("input", {
-    type: "range",
-    "aria-label": label,
-    value,
-    min,
-    max,
-    step,
-    onChange: (ev: React.ChangeEvent<HTMLInputElement>) => onChange(Number(ev.target.value)),
-    onMouseUp: onCommit,
-    onKeyUp: onCommit,
-  });
+const Slider = ({ label, value, onChange, onCommit, min, max, step, title }: SliderProps) =>
+  e(
+    "div",
+    { title },
+    e("input", {
+      type: "range",
+      "aria-label": label,
+      value,
+      min,
+      max,
+      step,
+      onChange: (ev: React.ChangeEvent<HTMLInputElement>) => onChange(Number(ev.target.value)),
+      onMouseUp: onCommit,
+      onKeyUp: onCommit,
+    }),
+  );
 
 // The core's develop params are opaque to the extension; any object stands in.
 const PARAMS = { masks: [] } as unknown as DevelopParams;
 
+/** A mask as far as the extension reads one: its id and its bag. */
+type MaskBag = Pick<Mask, "id" | "bag">;
+
 export const MASK_ID = "mask-1";
 
-const withMasks = (params: DevelopParams, masks: readonly MaskState[]): DevelopParams =>
-  ({ ...params, masks }) as DevelopParams;
+const withMasks = (params: DevelopParams, masks: readonly MaskBag[]): DevelopParams =>
+  ({ ...params, masks }) as unknown as DevelopParams;
 
 export function fakeBitmap(width = 2, height = 2, close: () => void = () => undefined): ImageBitmap {
   return { width, height, close };
 }
 
+/** A notice the extension raised, and whether it has taken it down. */
+export interface Notice {
+  readonly message: string;
+  readonly tone: NoticeOptions["tone"];
+  closed: boolean;
+}
+
 export interface Rig {
   api: SafelightAPI;
-  develop: StoreApi<DevelopStoreState>;
-  theme: StoreApi<ActiveIdState>;
-  ui: UiKit;
+  develop: AppStore<DevelopState>;
+  ui: FakeUiKit;
   commits: string[];
   /** The paramBag of each renderPhotoFrame call. */
   renders: Record<string, unknown>[];
@@ -115,6 +181,9 @@ export interface Rig {
   /** The options of each captureFrame call. */
   captures: CaptureOptions[];
   settings: Map<string, unknown>;
+  notices: Notice[];
+  /** Hands the graph new resolved tokens, as a theme change does. */
+  setResolvedTokens(tokens: Partial<Record<keyof typeof RESOLVED_TOKENS, string>>): void;
   /** The canvas tool the extension holds, or null. */
   canvasTool(): CanvasTool | null;
   /** Another extension takes the canvas: the held tool is let go. */
@@ -146,6 +215,7 @@ export function fakeApi(
   const renderOptions: RenderOptions[] = [];
   const captures: CaptureOptions[] = [];
   const settings = new Map<string, unknown>();
+  const notices: Notice[] = [];
   const overlay: Rig["overlay"] = { rect: null, nonce: 0 };
   const stages: ProcessingStageContribution[] = [];
   const panels: PanelContribution[] = [];
@@ -153,9 +223,9 @@ export function fakeApi(
   const unregisteredStages: string[] = [];
   const unregisteredSlots: string[] = [];
   const canvas = create<{ held: CanvasTool | null }>()(() => ({ held: null }));
-  const theme = create<ActiveIdState>()(() => ({ activeId: "safelight-neutral" }));
+  const resolved = create<{ tokens: ResolvedTokens }>()(() => ({ tokens: RESOLVED_TOKENS as unknown as ResolvedTokens }));
   const never = () => new Promise<ImageBitmap>(() => undefined);
-  const develop: StoreApi<DevelopStoreState> = create<DevelopStoreState>()((set) => ({
+  const developStore: StoreApi<FakeDevelopState> = create<FakeDevelopState>()((set) => ({
     photoId: "p1",
     params: PARAMS,
     previewParams: null,
@@ -177,6 +247,7 @@ export function fakeApi(
       commits.push(label);
     },
   }));
+  const develop = developStore as unknown as AppStore<DevelopState>;
   let masked = false;
   const maskBag = () => develop.getState().params.masks.find((m) => m.id === MASK_ID)?.bag ?? {};
   const photoScope: ParamScope = {
@@ -193,7 +264,7 @@ export function fakeApi(
     setParams: (patch) => develop.getState().updateMaskBag(MASK_ID, patch),
     commit: (label) => void commits.push(`mask: ${label}`),
   };
-  const api: SafelightAPI = {
+  const members: FakeMembers = {
     version: 1,
     extensionId: "tone-equalizer",
     react: React,
@@ -207,12 +278,17 @@ export function fakeApi(
       set: (key, value) => void settings.set(key, value),
     },
     components: { Slider },
-    ui,
-    stores: {
-      create: <T,>(init: StateCreator<T>) => create<T>()(init),
-      useDevelopStore: develop,
-      useThemeStore: theme,
+    ui: {
+      ...ui,
+      useResolvedTokens: () => resolved((state) => state.tokens),
+      notify: (notice) => {
+        const options = typeof notice === "string" ? { message: notice } : notice;
+        const raised: Notice = { message: options.message, tone: options.tone, closed: false };
+        notices.push(raised);
+        return { update: () => undefined, close: () => void (raised.closed = true) };
+      },
     },
+    stores: { create, useDevelopStore: develop },
     cursors: { resolve: (token) => token },
     develop: {
       useCanvasToolHeld: () => canvas((s) => s.held !== null),
@@ -222,7 +298,12 @@ export function fakeApi(
         const scale = box.width > 0 && el.clientWidth > 0 ? el.clientWidth / box.width : 1;
         return { x: (clientX - box.left) * scale, y: (clientY - box.top) * scale };
       },
-      useDevelopOverlay: () => ({ rect: overlay.rect, imageRect: overlay.imageRect === undefined ? overlay.rect : overlay.imageRect, nonce: overlay.nonce }),
+      useDevelopOverlay: () =>
+        ({
+          rect: overlay.rect,
+          imageRect: overlay.imageRect === undefined ? overlay.rect : overlay.imageRect,
+          nonce: overlay.nonce,
+        }) as DevelopOverlayState,
       captureFrame: (_params, options) => {
         captures.push(options ?? {});
         return (frames ?? never)();
@@ -239,6 +320,7 @@ export function fakeApi(
       },
     },
   };
+  const api = members as unknown as SafelightAPI;
   const inMask = (maskOwnBag: Record<string, unknown> = {}) => {
     masked = true;
     const { params } = develop.getState();
@@ -247,13 +329,14 @@ export function fakeApi(
   return {
     api,
     develop,
-    theme,
     ui,
     commits,
     renders,
     renderOptions,
     captures,
     settings,
+    notices,
+    setResolvedTokens: (tokens) => resolved.setState((state) => ({ tokens: { ...state.tokens, ...tokens } })),
     overlay,
     canvasTool: () => canvas.getState().held,
     releaseCanvasTool: () => canvas.setState({ held: null }),

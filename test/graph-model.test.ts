@@ -3,12 +3,14 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  MARGIN,
+  AXIS_PX,
+  margins,
   cursorLine,
   dragStep,
   evToX,
   gainToY,
   graphHeight,
+  graphTooltip,
   histogramHeights,
   influenceRadius,
   nodeAt,
@@ -29,7 +31,8 @@ describe("plot geometry", () => {
   });
 
   it("leaves room for the labels", () => {
-    expect(r).toEqual({ x: MARGIN.left, y: MARGIN.top, w: 268 - MARGIN.left - MARGIN.right, h: 200 - MARGIN.top - MARGIN.bottom });
+    const m = margins(AXIS_PX);
+    expect(r).toEqual({ x: m.left, y: m.top, w: 268 - m.left - m.right, h: 200 - m.top - m.bottom });
   });
 
   it("maps −8…0 EV across and back", () => {
@@ -102,6 +105,17 @@ describe("histogram and cursor", () => {
   it("warns when the 95 % point passes −0.1 EV or the 5 % point −7.9 EV", () => {
     expect(overflowWarnings(hist([1], -7.95, -0.05))).toEqual({ highlights: true, shadows: true });
     expect(overflowWarnings(hist([1], -7.5, -0.5))).toEqual({ highlights: false, shadows: false });
+  });
+
+  it("explains each overflow mark in the graph's tooltip", () => {
+    const base = "Drag to shape the curve; double-click to reset it";
+    expect(graphTooltip(null)).toBe(base);
+    expect(graphTooltip({ highlights: false, shadows: false })).toBe(base);
+    const both = graphTooltip({ highlights: true, shadows: true }).split("\n");
+    expect(both[0]).toBe(base);
+    expect(both[1]).toMatch(/^Top-right mark: .*0 EV.*lower Mask exposure/);
+    expect(both[2]).toMatch(/^Top-left mark: .*−8 EV.*raise Mask exposure/);
+    expect(graphTooltip({ highlights: false, shadows: true }).split("\n")).toEqual([base, both[2]]);
   });
 
   it("clamps the cursor's line to the plot and flags it outside [−8, 0] EV", () => {

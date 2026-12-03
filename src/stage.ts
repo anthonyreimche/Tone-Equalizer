@@ -36,13 +36,13 @@ const vec4 = (key: string): UniformDeclaration => ({ key, glslType: "vec4", defa
 export const EDIT_UNIFORMS: UniformDeclaration[] = [
   ...BAND_KEYS.map((key, i) => float(key, BAND_LABELS[i], { min: -2, max: 2, step: 0.01 })),
   float("smoothing", "curve smoothing", { min: -2.33, max: 1.67, step: 0.01 }),
-  float("exposureBoost", "mask exposure compensation", { min: -16, max: 16, step: 0.01 }),
-  float("contrastBoost", "mask contrast compensation", { min: -16, max: 16, step: 0.01 }),
+  float("exposureBoost", "mask exposure", { min: -16, max: 16, step: 0.01 }),
+  float("contrastBoost", "mask contrast", { min: -16, max: 16, step: 0.01 }),
   int("details", "preserve details", { min: 0, max: 4, step: 1 }),
   int("estimator", "luminance estimator", { min: 0, max: 6, step: 1 }),
   int("diffusion", "filter diffusion", { min: 0, max: 19, step: 1 }),
   float("diameter", "smoothing diameter", { min: -4.99, max: 95, step: 0.1 }),
-  float("feathering", "edges refinement/feathering", { min: -0.99, max: 9999, step: 0.01 }),
+  float("feathering", "feathering", { min: -0.99, max: 9999, step: 0.01 }),
 ];
 
 /** The keys the mask code reads in the passes and in the inline alike; one list, so the two programs cannot drift. */
@@ -121,6 +121,7 @@ export function viewStage(): ProcessingStageContribution {
     // and offers the stage under the Save Preset dialogue's "Show all"; unlabelled
     // and per-image, it is never offered by default or pre-selected there.
     uniforms: [{ key: "mode", glslType: "int", default: 0 }],
+    dormantWhen: { mode: 0 },
     consumes: [MASK_VARIABLE],
     presetScope: "per-image",
   };

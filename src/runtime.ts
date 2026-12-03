@@ -15,6 +15,12 @@ export function api(): SafelightAPI {
   return current;
 }
 
+/** A component's props with its children optional: they can come as the
+ *  trailing arguments instead. */
+type ElementProps<P> = Attributes & Omit<P, "children"> & { children?: ReactNode };
+
+export function h<P extends object>(type: string, props?: (Attributes & P) | null, ...children: ReactNode[]): ReactElement;
+export function h<P extends object>(type: ComponentType<P>, props?: ElementProps<P> | null, ...children: ReactNode[]): ReactElement;
 export function h<P extends object>(
   type: string | ComponentType<P>,
   props?: (Attributes & P) | null,

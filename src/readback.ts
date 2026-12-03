@@ -6,7 +6,7 @@
 import { logHistogram } from "./measure";
 import { probePatch, readParams, STAGE_ID, VIEW_MODE_KEY, type Bag } from "./params";
 import { api } from "./runtime";
-import type { DevelopParams, DevelopStoreState, StoreApi } from "./safelight";
+import type { AppStore, DevelopParams, DevelopState } from "./safelight";
 import { createScheduler } from "./schedule";
 import { store, type Probe } from "./store";
 
@@ -64,7 +64,7 @@ export function probeOf(r: Readback, signature: string): Probe {
 }
 
 export interface ProbeDeps {
-  develop: StoreApi<DevelopStoreState>;
+  develop: AppStore<DevelopState>;
   render(photoId: string, params: DevelopParams, bag: Bag): Promise<ImageBitmap | null>;
   readback(bitmap: ImageBitmap): Readback | null;
   publish(probe: Probe | null): void;
@@ -72,7 +72,7 @@ export interface ProbeDeps {
 }
 
 /** The bag the live render draws with: a hover preview's, else the photo's. */
-export const effectiveBag = (state: DevelopStoreState): Bag => state.previewParamBag ?? state.paramBag;
+export const effectiveBag = (state: DevelopState): Bag => state.previewParamBag ?? state.paramBag;
 
 /** What this stage's own keys contribute to the mask. Bands, the curve and the
  *  stored derived keys (all zero while no band is set) reach the stage but
@@ -110,7 +110,7 @@ const OWN_PREFIX = `${STAGE_ID}.`;
  *  states with the same signature render the same mask. The sampler stamps
  *  each probe with the signature of the state it rendered, and the panel
  *  compares it with the live one, so the two cannot drift. */
-export function probeSignature(state: DevelopStoreState): string {
+export function probeSignature(state: DevelopState): string {
   const bag = effectiveBag(state);
   const others: Bag = {};
   for (const [key, value] of Object.entries(bag)) {
@@ -119,7 +119,7 @@ export function probeSignature(state: DevelopStoreState): string {
   return JSON.stringify([state.photoId, paramsKey(state.previewParams ?? state.params), stableStringify(others), maskSignature(bag)]);
 }
 
-function maskChanged(prev: DevelopStoreState, state: DevelopStoreState): boolean {
+function maskChanged(prev: DevelopState, state: DevelopState): boolean {
   const before = effectiveBag(prev);
   const after = effectiveBag(state);
   return before !== after && maskSignature(before) !== maskSignature(after);
@@ -132,15 +132,22 @@ const reasonOf = (e: unknown): string => (e instanceof Error ? e.message : Strin
  *  when the render fails, comes back blank, the photo changes or closes, or
  *  the probe stops. A frame for a photo that is no longer open is dropped.
  *  The panel reads a null as still measuring, so the first failure for each
- *  open photo is also logged, once until a probe for it lands again. Returns
- *  stop. */
+ *  open photo is also warned about, once until a probe for it lands again. A
+ *  missing frame is what the host returns while a RAW decodes, so it is only
+ *  noted at debug level, once per open photo. Returns stop. */
 export function startProbe(deps: ProbeDeps): () => void {
   let stopped = false;
   let warnedPhoto: string | null = null;
+  let notedPhoto: string | null = null;
   const warnOnce = (photoId: string, message: string) => {
     if (warnedPhoto === photoId) return;
     warnedPhoto = photoId;
     console.warn(`[tone-equalizer] ${message}`);
+  };
+  const noteOnce = (photoId: string, message: string) => {
+    if (notedPhoto === photoId) return;
+    notedPhoto = photoId;
+    console.debug(`[tone-equalizer] ${message}`);
   };
   const scheduler = createScheduler(async () => {
     const state = deps.develop.getState();
@@ -149,9 +156,10 @@ export function startProbe(deps: ProbeDeps): () => void {
     const signature = probeSignature(state);
     let bitmap: ImageBitmap | null = null;
     let why: string | null = null;
+    let pending: string | null = null;
     try {
       bitmap = await deps.render(photoId, state.previewParams ?? state.params, probeBag(effectiveBag(state)));
-      if (!bitmap) why = `no exposure reading yet for photo ${photoId}: the host returned no frame (expected while a RAW is still decoding)`;
+      if (!bitmap) pending = `no exposure reading yet for photo ${photoId}: the host returned no frame (expected while a RAW is still decoding)`;
     } catch (e) {
       bitmap = null;
       why = `no exposure reading for photo ${photoId}: the render threw: ${reasonOf(e)}`;
@@ -171,6 +179,7 @@ export function startProbe(deps: ProbeDeps): () => void {
     if (!current) return;
     if (probe && warnedPhoto === photoId) warnedPhoto = null;
     if (!probe && why) warnOnce(photoId, why);
+    if (!probe && pending) noteOnce(photoId, pending);
     deps.publish(probe);
   }, deps.throttleMs ?? PROBE_THROTTLE_MS);
 
@@ -181,6 +190,7 @@ export function startProbe(deps: ProbeDeps): () => void {
     }
     if (s.photoId !== prev.photoId) {
       warnedPhoto = null;
+      notedPhoto = null;
       deps.publish(null);
     }
     if (s.photoId !== prev.photoId || s.histogram !== prev.histogram || maskChanged(prev, s)) {

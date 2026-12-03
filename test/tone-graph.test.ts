@@ -4,14 +4,14 @@
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ToneGraph, WARN_COLOUR } from "../src/Graph";
+import { ToneGraph } from "../src/Graph";
 import { evToX, graphHeight, plotRect } from "../src/graph-model";
 import { logHistogram } from "../src/measure";
 import { DEFAULT_PARAMS } from "../src/model";
 import { deriveAll, readParams } from "../src/params";
 import { h, initRuntime } from "../src/runtime";
 import { initStore, store } from "../src/store";
-import { fakeApi, type Rig } from "./support/fake-api";
+import { RESOLVED_TOKENS, fakeApi, type Rig } from "./support/fake-api";
 import { recordingContext, type Call } from "./support/recording-context";
 
 // ToneGraph's width until a ResizeObserver reports one; jsdom has none.
@@ -57,6 +57,8 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockImplementation(
     () => new DOMRect(box.left, box.top, box.width, box.height),
   );
+  // The canvas's layout width; a UI zoom grows only its client rect.
+  vi.spyOn(HTMLCanvasElement.prototype, "clientWidth", "get").mockReturnValue(WIDTH);
 });
 
 afterEach(() => {
@@ -75,7 +77,7 @@ describe("ToneGraph drawing", () => {
   it("adds the histogram when a probe arrives and drops it when the probe is cleared", () => {
     mount();
     act(() => store().getState().setProbe(probe()));
-    expect(ofOp("fill").filter((c) => c.fillStyle !== WARN_COLOUR)).toHaveLength(1);
+    expect(ofOp("fill").filter((c) => c.fillStyle !== RESOLVED_TOKENS.warning)).toHaveLength(1);
     calls.length = 0;
     act(() => store().getState().setProbe(null));
     expect(ofOp("arc")).toHaveLength(9);
@@ -87,6 +89,18 @@ describe("ToneGraph drawing", () => {
     calls.length = 0;
     act(() => store().getState().setCursor({ ev: -2.6, local: { x: 0, y: 0 } }));
     expect(ofOp("fill")).toHaveLength(1);
+  });
+
+  it("explains the overflow mark in the canvas tooltip while it is drawn", () => {
+    const canvas = mount();
+    const base = "Drag to shape the curve; double-click to reset it";
+    expect(canvas.getAttribute("title")).toBe(base);
+    const ev = new Float32Array(100).fill(0);
+    act(() => store().getState().setProbe({ width: 10, height: 10, ev, histogram: logHistogram(ev), signature: "" }));
+    expect(ofOp("fill").filter((c) => c.fillStyle === RESOLVED_TOKENS.warning)).toHaveLength(1);
+    expect(canvas.getAttribute("title")).toMatch(/^Drag to shape the curve; double-click to reset it\nTop-right mark: /);
+    act(() => store().getState().setProbe(null));
+    expect(canvas.getAttribute("title")).toBe(base);
   });
 
   it("paints the canvas with the surface token", () => {
@@ -105,40 +119,50 @@ describe("ToneGraph drawing", () => {
     fireEvent.pointerLeave(canvas);
     expect(ofOp("arc")).toHaveLength(9);
   });
+
+  it("reads the pointer through the host's framePoint", () => {
+    const framePoint = vi.spyOn(rig.api.develop, "framePoint");
+    const canvas = mount();
+    fireEvent.pointerMove(canvas, pointer(100, 50));
+    expect(framePoint).toHaveBeenCalledWith(canvas, box.left + 100, box.top + 50);
+  });
 });
 
 describe("ToneGraph canvas", () => {
-  const LIGHT_INK = "rgba(25, 25, 25, 0.9)";
-  const DARK_INK = "rgba(235, 235, 235, 0.92)";
-
-  it.each([
-    ["rgb(244, 244, 244)", LIGHT_INK],
-    ["rgb(128, 128, 128)", LIGHT_INK],
-    ["rgb(82, 82, 82)", DARK_INK],
-    ["rgb(10, 10, 10)", DARK_INK],
-  ])("inks a surface of %s with %s", (surface, ink) => {
-    vi.spyOn(window, "getComputedStyle").mockReturnValue({ backgroundColor: surface } as CSSStyleDeclaration);
+  it("inks the plot with the host's resolved text, border and warning tokens", () => {
     mount();
+    act(() => store().getState().setProbe(probe()));
+    act(() => store().getState().setUnstable(true));
     const strokes = ofOp("stroke").map((c) => c.strokeStyle);
-    expect(strokes).toContain(ink);
-    expect(strokes).not.toContain(ink === LIGHT_INK ? DARK_INK : LIGHT_INK);
+    expect(strokes).toContain(RESOLVED_TOKENS.textPrimary);
+    expect(strokes).toContain(RESOLVED_TOKENS.borderSubtle);
+    expect(strokes).toContain(RESOLVED_TOKENS.warning);
+    expect(ofOp("fill").map((c) => c.fillStyle)).toContain(RESOLVED_TOKENS.textMuted);
   });
 
-  it("re-derives the ink when the active theme changes, and not on every redraw", async () => {
-    let surface = "rgb(10, 10, 10)";
-    const computed = vi
-      .spyOn(window, "getComputedStyle")
-      .mockImplementation(() => ({ backgroundColor: surface }) as CSSStyleDeclaration);
-    const canvas = mount();
-    const reads = () => computed.mock.calls.filter(([el]) => el === canvas).length;
-    fireEvent.pointerMove(canvas, pointer(100, 50));
-    fireEvent.pointerMove(canvas, pointer(120, 60));
-    expect(reads()).toBe(1);
-    surface = "rgb(244, 244, 244)";
+  it("redraws in the new ink when the resolved tokens change, as a theme change does", () => {
+    mount();
     calls.length = 0;
-    act(() => rig.theme.setState({ activeId: "ivory" }));
-    expect(reads()).toBe(2);
-    expect(ofOp("stroke").map((c) => c.strokeStyle)).toContain(LIGHT_INK);
+    act(() => rig.setResolvedTokens({ textPrimary: "ivory-text", borderSubtle: "ivory-border" }));
+    const strokes = ofOp("stroke").map((c) => c.strokeStyle);
+    expect(strokes).toContain("ivory-text");
+    expect(strokes).toContain("ivory-border");
+    expect(strokes).not.toContain(RESOLVED_TOKENS.textPrimary);
+  });
+
+  it("sets the axis numbers in the host's resolved UI font and smallest text size, growing under Larger text", () => {
+    mount();
+    expect(new Set(ofOp("fillText").map((c) => c.font))).toEqual(new Set(["9px resolved-font"]));
+    calls.length = 0;
+    act(() => rig.setResolvedTokens({ text2xs: "11px" }));
+    expect(new Set(ofOp("fillText").map((c) => c.font))).toEqual(new Set(["11px resolved-font"]));
+  });
+
+  it("reads no computed style of its own", () => {
+    const computed = vi.spyOn(window, "getComputedStyle");
+    const canvas = mount();
+    fireEvent.pointerMove(canvas, pointer(100, 50));
+    expect(computed.mock.calls.filter(([el]) => el === canvas)).toHaveLength(0);
   });
 
   it("does not watch the document's attributes for theme changes", () => {
@@ -251,7 +275,7 @@ describe("ToneGraph gestures", () => {
     fireEvent.pointerUp(canvas);
     expect(bandsOf()).toEqual(DEFAULT_PARAMS.bands);
     expect(store().getState().unstable).toBe(true);
-    expect(ofOp("stroke").some((c) => c.strokeStyle === WARN_COLOUR)).toBe(true);
+    expect(ofOp("stroke").some((c) => c.strokeStyle === RESOLVED_TOKENS.warning)).toBe(true);
     expect(rig.commits).toEqual([]);
   });
 

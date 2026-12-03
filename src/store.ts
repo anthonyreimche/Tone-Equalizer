@@ -5,7 +5,7 @@
 
 import type { LogHistogram } from "./measure";
 import { api } from "./runtime";
-import type { StoreApi } from "./safelight";
+import type { AppStore } from "./safelight";
 
 export interface Probe {
   readonly width: number;
@@ -38,7 +38,7 @@ export interface UiState {
   setUnstable(unstable: boolean): void;
 }
 
-let current: StoreApi<UiState> | null = null;
+let current: AppStore<UiState> | null = null;
 
 export function initStore(): void {
   current = api().stores.create<UiState>((set) => ({
@@ -55,7 +55,7 @@ export function initStore(): void {
   }));
 }
 
-export function store(): StoreApi<UiState> {
+export function store(): AppStore<UiState> {
   if (!current) throw new Error("[tone-equalizer] store() called before activate()");
   return current;
 }

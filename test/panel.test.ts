@@ -50,9 +50,10 @@ function mountShowing(bag: Record<string, unknown>) {
   const shown = new Map<string, number>();
   rig = fakeApi(bag);
   rig.api.components = {
+    ...rig.api.components,
     Slider: ({ label, value }: SliderProps) => {
       shown.set(label, value);
-      return null;
+      return React.createElement(React.Fragment);
     },
   };
   initRuntime(rig.api);
@@ -70,7 +71,7 @@ const probeFor = (histogram: LogHistogram | null): Probe => ({
   signature: probeSignature(rig.develop.getState()),
 });
 
-const paramsWith = (values: Record<string, unknown>): DevelopParams => ({ ...values }) as DevelopParams;
+const paramsWith = (values: Record<string, unknown>): DevelopParams => ({ ...values }) as unknown as DevelopParams;
 
 const spread = (): LogHistogram => ({ bins: new Int32Array(256), max: 1, first: -6, last: -2, count: 1 });
 
@@ -114,6 +115,15 @@ describe("TonePanel in a mask", () => {
     expect(screen.getByLabelText("Tone equalizer curve")).toBeTruthy();
   });
 
+  it("leaves the padding to the mask's card, as core's mask panels do", () => {
+    rig = fakeApi();
+    rig.inMask(deriveAll(DEFAULT_PARAMS));
+    initRuntime(rig.api);
+    initStore();
+    const { container } = render(React.createElement(TonePanel));
+    expect((container.firstElementChild as HTMLElement).style.padding).toBe("");
+  });
+
   it("never probes the photo", async () => {
     vi.useFakeTimers();
     rig = fakeApi(deriveAll(DEFAULT_PARAMS), () => Promise.resolve(fakeBitmap()));
@@ -131,9 +141,10 @@ describe("TonePanel in a mask", () => {
     rig = fakeApi(deriveAll(DEFAULT_PARAMS));
     rig.inMask(maskBag);
     rig.api.components = {
+      ...rig.api.components,
       Slider: (props: SliderProps) => {
         sliders.set(props.label, props);
-        return null;
+        return React.createElement(React.Fragment);
       },
     };
     initRuntime(rig.api);
@@ -168,11 +179,11 @@ describe("the panel's tables", () => {
   const RANGES: readonly { name: string; specs: readonly SliderSpec[]; soft: [number, number]; hard: [number, number] }[] = [
     { name: "a band", specs: BAND_SLIDERS, soft: [-2, 2], hard: [-2, 2] },
     { name: "curve smoothing", specs: [SMOOTHING_SLIDER], soft: [-1, 1], hard: [-2.33, 1.67] },
-    { name: "mask exposure compensation", specs: [EXPOSURE_SLIDER], soft: [-4, 4], hard: [-16, 16] },
-    { name: "mask contrast compensation", specs: [CONTRAST_SLIDER], soft: [-2, 2], hard: [-16, 16] },
+    { name: "mask exposure", specs: [EXPOSURE_SLIDER], soft: [-4, 4], hard: [-16, 16] },
+    { name: "mask contrast", specs: [CONTRAST_SLIDER], soft: [-2, 2], hard: [-16, 16] },
     { name: "filter diffusion", specs: [DIFFUSION_SLIDER], soft: [1, 5], hard: [1, 20] },
     { name: "smoothing diameter", specs: [DIAMETER_SLIDER], soft: [1, 45], hard: [0.01, 100] },
-    { name: "edges refinement/feathering", specs: [FEATHERING_SLIDER], soft: [0.1, 50], hard: [0.01, 10000] },
+    { name: "feathering", specs: [FEATHERING_SLIDER], soft: [0.1, 50], hard: [0.01, 10000] },
   ];
 
   it.each(RANGES)("takes darktable's soft and hard ranges for $name", ({ specs, soft, hard }) => {
@@ -195,9 +206,10 @@ describe("the panel's tables", () => {
     expect(visibleControls("guided")).toEqual({ filter: true, contrast: true });
   });
 
-  it("shows a value to its step's decimals plus a guard digit, so float noise never reaches the slider", () => {
+  it("shows a value to its step's decimals, so float noise never reaches the slider", () => {
     expect(shownValue(BAND_SLIDERS[0], Math.fround(0.65))).toBe(0.65);
-    expect(shownValue(BAND_SLIDERS[0], Math.fround(Math.fround(5 / 3) * Math.fround(0.65)))).toBe(1.083);
+    expect(shownValue(BAND_SLIDERS[0], Math.fround(Math.fround(5 / 3) * Math.fround(0.65)))).toBe(1.08);
+    expect(shownValue(EXPOSURE_SLIDER, -1.2345)).toBe(-1.23);
     expect(shownValue(DIAMETER_SLIDER, 1.2000000000000002)).toBe(1.2);
     expect(shownValue(FEATHERING_SLIDER, 0.09999999999999998)).toBe(0.1);
     expect(shownValue(DIFFUSION_SLIDER, 3)).toBe(3);
@@ -219,6 +231,11 @@ describe("TonePanel", () => {
     expect(screen.getByLabelText("Luminance estimator")).toBeTruthy();
   });
 
+  it("pads its content in the dock as a core panel's body is, 12 px all round", () => {
+    const { container } = mount();
+    expect((container.firstElementChild as HTMLElement).style.padding).toBe("12px");
+  });
+
   it("writes a band live and commits on release with its label", () => {
     mount();
     const band = screen.getByLabelText("−4 EV");
@@ -237,8 +254,8 @@ describe("TonePanel", () => {
     expect(screen.getByLabelText("Smoothing diameter")).toBeTruthy();
     expect(rig.commits).toEqual(["Tone Equalizer preserve details"]);
     fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
-    expect(screen.queryByLabelText("Mask contrast compensation")).toBeNull();
-    expect(screen.getByLabelText("Mask exposure compensation")).toBeTruthy();
+    expect(screen.queryByLabelText("Mask contrast")).toBeNull();
+    expect(screen.getByLabelText("Mask exposure")).toBeTruthy();
   });
 
   it("applies a preset and commits once", () => {
@@ -258,6 +275,18 @@ describe("TonePanel", () => {
       .filter((v) => v !== "");
     expect(offered).toHaveLength(13);
     expect(offered).toEqual(PRESETS.map((preset) => preset.name));
+  });
+
+  it("keeps the Advanced sliders in one column with no button inside a slider row, so their values line up", () => {
+    mount(deriveAll({ ...DEFAULT_PARAMS, details: "eigf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+    const row = (spec: SliderSpec) => screen.getByLabelText(spec.label).parentElement;
+    const column = row(SMOOTHING_SLIDER)?.parentElement;
+    expect(column).toBeTruthy();
+    for (const spec of [EXPOSURE_SLIDER, CONTRAST_SLIDER]) expect(row(spec)?.parentElement).toBe(column);
+    expect(column?.querySelector("button")).toBeNull();
+    expect(screen.getByRole("button", { name: "Auto-adjust the mask exposure" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Auto-adjust the mask contrast" })).toBeTruthy();
   });
 
   it("keeps the auto buttons off until a probe lands, then applies darktable's formula", () => {
@@ -425,7 +454,7 @@ describe("the values the sliders show", () => {
   it("shows a float32 preset's bands short, while the bag keeps the exact value", () => {
     const shown = mountShowing(deriveAll(DEFAULT_PARAMS));
     fireEvent.change(screen.getByLabelText("Preset"), { target: { value: "Compress shadows/highlights | EIGF | strong" } });
-    expect(BAND_SLIDERS.map((s) => shown.get(s.label))).toEqual([0.65, 1.083, 1.083, 0.65, 0, -0.65, -1.083, -1.083, -0.65]);
+    expect(BAND_SLIDERS.map((s) => shown.get(s.label))).toEqual([0.65, 1.08, 1.08, 0.65, 0, -0.65, -1.08, -1.08, -0.65]);
     expect(rig.develop.getState().paramBag[qualified("b0")]).toBe(Math.fround(0.65));
   });
 
@@ -436,7 +465,7 @@ describe("the values the sliders show", () => {
     const shown = mountShowing(bag);
     fireEvent.click(screen.getByRole("button", { name: "Masking" }));
     expect(shown.get("Smoothing diameter")).toBe(1.2);
-    expect(shown.get("Edges refinement/feathering")).toBe(0.1);
+    expect(shown.get("Feathering")).toBe(0.1);
   });
 });
 
@@ -446,28 +475,47 @@ describe("what the panel says", () => {
     fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
     const auto = () => screen.getByRole("button", { name: "Auto-adjust the mask exposure" });
     expect(auto().getAttribute("title")).toBe(WAIT);
-    expect(screen.queryByText(UNSTABLE_MESSAGE)).toBeNull();
+    expect(rig.notices).toEqual([]);
     act(() => store().getState().setProbe(probeFor(logHistogram([-6, -2]))));
     expect(auto().hasAttribute("disabled")).toBe(false);
     expect(auto().getAttribute("title")).toBe("Auto-adjust the mask exposure");
     act(() => store().getState().setProbe(null));
     expect(auto().hasAttribute("disabled")).toBe(true);
     expect(auto().getAttribute("title")).toBe(WAIT);
-    expect(screen.queryByText(UNSTABLE_MESSAGE)).toBeNull();
+    expect(rig.notices).toEqual([]);
   });
 
-  it("shows the unstable note while the last drag failed, and clears it on the next write", () => {
+  it("raises a warning notice while the last drag failed, never panel text, and closes it on the next write", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
     act(() => store().getState().setUnstable(true));
-    expect(screen.getByText(UNSTABLE_MESSAGE)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Curve smoothing"), { target: { value: "0.5" } });
+    expect(rig.notices).toEqual([{ message: UNSTABLE_MESSAGE, tone: "warning", closed: false }]);
     expect(screen.queryByText(UNSTABLE_MESSAGE)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Curve smoothing"), { target: { value: "0.5" } });
+    expect(rig.notices).toEqual([{ message: UNSTABLE_MESSAGE, tone: "warning", closed: true }]);
   });
 
-  it("explains the wheel in the adjust toggle's tooltip, never as panel text", () => {
+  it("closes the warning notice when the panel goes", () => {
+    const view = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+    act(() => store().getState().setUnstable(true));
+    view.unmount();
+    expect(rig.notices.map((n) => n.closed)).toEqual([true]);
+  });
+
+  it("hands the long names of the shortened sliders to the kit Slider's own tooltip", () => {
+    mount(deriveAll({ ...DEFAULT_PARAMS, details: "eigf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+    const tip = (label: string) => screen.getByLabelText(label).parentElement?.getAttribute("title");
+    expect(tip("Mask exposure")).toBe("Mask exposure compensation");
+    expect(tip("Mask contrast")).toBe("Mask contrast compensation");
+    fireEvent.click(screen.getByRole("button", { name: "Masking" }));
+    expect(tip("Feathering")).toBe("Edges refinement/feathering");
+  });
+
+  it("explains the wheel in the kit Toggle's own tooltip, never as panel text", () => {
     mount();
-    expect(screen.getByLabelText("Adjust on image").closest("[title]")?.getAttribute("title")).toBe(ADJUST_TOOLTIP);
+    expect(screen.getByLabelText("Adjust on image").parentElement?.getAttribute("title")).toBe(ADJUST_TOOLTIP);
     fireEvent.click(screen.getByLabelText("Adjust on image"));
     expect(screen.queryByText(ADJUST_TOOLTIP)).toBeNull();
   });

@@ -1,6 +1,6 @@
 // The Tone Equalizer panel: darktable's three notebook pages as tabs (simple:
 // the nine bands; advanced: the graph, curve smoothing and the two mask
-// compensations with their auto buttons; masking: the filter), the preset
+// compensations, with their auto buttons below; masking: the filter), the preset
 // menu, and the Display exposure mask / Adjust on image toggles. Sliders write
 // the bag live and commit on release with their own label.
 //
@@ -9,8 +9,8 @@
 // read and the two toggles measure or drive the photo's own Tone Equalizer, so
 // they show only in the dock.
 
-import type { CSSProperties, ReactNode } from "react";
-import { ToneGraph, WARN_COLOUR } from "./Graph";
+import type { ReactNode } from "react";
+import { ToneGraph } from "./Graph";
 import { autoContrast, autoExposure, type LogHistogram } from "./measure";
 import { CENTERS_PARAMS, DEFAULT_PARAMS, type Details, type Estimator, type Params } from "./model";
 import { HARD, deriveAll, fitOf, readParams } from "./params";
@@ -39,6 +39,8 @@ export interface SliderSpec {
   read(p: Params): number;
   write(p: Params, value: number): Params;
   readonly commitLabel: string;
+  /** The full name, shown as a tooltip where the label is shortened. */
+  readonly tooltip?: string;
 }
 
 const bandLabel = (ev: number) => (ev === 0 ? "+0 EV" : `−${-ev} EV`);
@@ -68,7 +70,7 @@ export const SMOOTHING_SLIDER: SliderSpec = {
 };
 
 export const EXPOSURE_SLIDER: SliderSpec = {
-  label: "Mask exposure compensation",
+  label: "Mask exposure",
   min: -4,
   max: 4,
   hardMin: HARD.boost.min,
@@ -76,11 +78,12 @@ export const EXPOSURE_SLIDER: SliderSpec = {
   step: 0.01,
   read: (p) => p.exposureBoost,
   write: (p, exposureBoost) => ({ ...p, exposureBoost }),
-  commitLabel: "mask exposure compensation",
+  commitLabel: "mask exposure",
+  tooltip: "Mask exposure compensation",
 };
 
 export const CONTRAST_SLIDER: SliderSpec = {
-  label: "Mask contrast compensation",
+  label: "Mask contrast",
   min: -2,
   max: 2,
   hardMin: HARD.boost.min,
@@ -88,7 +91,8 @@ export const CONTRAST_SLIDER: SliderSpec = {
   step: 0.01,
   read: (p) => p.contrastBoost,
   write: (p, contrastBoost) => ({ ...p, contrastBoost }),
-  commitLabel: "mask contrast compensation",
+  commitLabel: "mask contrast",
+  tooltip: "Mask contrast compensation",
 };
 
 export const DIFFUSION_SLIDER: SliderSpec = {
@@ -116,7 +120,7 @@ export const DIAMETER_SLIDER: SliderSpec = {
 };
 
 export const FEATHERING_SLIDER: SliderSpec = {
-  label: "Edges refinement/feathering",
+  label: "Feathering",
   min: 0.1,
   max: 50,
   hardMin: HARD.feathering.min,
@@ -124,7 +128,8 @@ export const FEATHERING_SLIDER: SliderSpec = {
   step: 0.01,
   read: (p) => p.feathering,
   write: (p, feathering) => ({ ...p, feathering }),
-  commitLabel: "edges refinement/feathering",
+  commitLabel: "feathering",
+  tooltip: "Edges refinement/feathering",
 };
 
 export function sliderSpan(spec: SliderSpec, value: number): { min: number; max: number } {
@@ -136,11 +141,11 @@ export function sliderSpan(spec: SliderSpec, value: number): { min: number; max:
 
 const decimals = (step: number) => (String(step).split(".")[1] ?? "").length;
 
-/** The value as the slider shows it: to the step's decimals plus a guard digit,
- *  so a float32 band (0.6499999761581421) reads 0.65. Display only; the bag
- *  keeps the exact value. */
+/** The value as the slider shows it: to the step's precision, so a float32
+ *  band (0.6499999761581421) reads 0.65. Display only; the bag keeps the
+ *  exact value. */
 export function shownValue(spec: SliderSpec, value: number): number {
-  return Number(value.toFixed(decimals(spec.step) + 1));
+  return Number(value.toFixed(decimals(spec.step)));
 }
 
 /** darktable's luminance estimators, in its combobox order. */
@@ -191,7 +196,7 @@ function readTab(): Tab {
 export function TonePanel() {
   const { useEffect, useState } = api().react;
   const { Slider } = api().components;
-  const { Button, SegmentedControl, Select, Stack, Toggle, tokens } = api().ui;
+  const { Button, Field, Row, SegmentedControl, Select, Stack, Toggle } = api().ui;
   const dev = api().stores.useDevelopStore;
   const scope = api().develop.useParamScope();
   const inMask = scope.maskId !== null;
@@ -205,6 +210,7 @@ export function TonePanel() {
   const unstable = store()((s) => s.unstable) && !inMask;
   const p = readParams(scope.getParams());
   const visible = visibleControls(p.details);
+  const warn = tab === "advanced" && (unstable || (!fitOf(p).valid && p.bands.some((b) => b !== 0)));
 
   useEffect(() => {
     if (inMask) return undefined;
@@ -216,6 +222,12 @@ export function TonePanel() {
       ui.setAdjusting(false);
     };
   }, [inMask]);
+
+  useEffect(() => {
+    if (!warn) return undefined;
+    const notice = api().ui.notify({ message: UNSTABLE_MESSAGE, tone: "warning" });
+    return () => notice.close();
+  }, [warn]);
 
   const live = () => readParams(scope.getParams());
   const measured = () => measuredHistogram(store().getState().probe, probeSignature(dev.getState()));
@@ -231,6 +243,7 @@ export function TonePanel() {
     return h(Slider, {
       key: spec.label,
       label: spec.label,
+      title: spec.tooltip,
       value,
       min: span.min,
       max: span.max,
@@ -241,12 +254,10 @@ export function TonePanel() {
     });
   };
 
-  const labelStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: 3, fontSize: 11, color: tokens.textSecondary };
   const choose = <T extends string>(label: string, value: T, options: readonly { value: T; label: string }[], set: (v: T) => Params, what: string) =>
     h(
-      "label",
-      { key: label, style: labelStyle },
-      label,
+      Field,
+      { key: label, label },
       h(Select, {
         value,
         ariaLabel: label,
@@ -260,7 +271,7 @@ export function TonePanel() {
       }),
     );
 
-  const autoButton = (ready: boolean, title: string, what: string, next: (histogram: LogHistogram) => Params | null) =>
+  const autoButton = (ready: boolean, label: string, title: string, what: string, next: (histogram: LogHistogram) => Params | null) =>
     h(
       Button,
       {
@@ -277,45 +288,47 @@ export function TonePanel() {
           commit(what);
         },
       },
-      "Auto",
+      label,
     );
 
-  const withButton = (control: ReactNode, button: ReactNode) =>
-    h("div", { style: { display: "flex", alignItems: "flex-end", gap: 6 } }, h("div", { style: { flex: 1 } }, control), button);
-
   const advancedPage = (): ReactNode[] => {
-    const unstableNote =
-      (unstable || (!fitOf(p).valid && p.bands.some((b) => b !== 0))) &&
-      h("p", { key: "unstable", style: { margin: 0, fontSize: 10, color: WARN_COLOUR } }, UNSTABLE_MESSAGE);
     const ready = measuredHistogram(probe, signature) !== null;
-    const autoExposureButton = autoButton(ready, "Auto-adjust the mask exposure", "auto mask exposure", (histogram) => {
+    const autoExposureButton = autoButton(ready, "Auto exposure", "Auto-adjust the mask exposure", "auto mask exposure", (histogram) => {
       const cur = live();
       const exposureBoost = finite(autoExposure(histogram.first, histogram.last, cur.exposureBoost, cur.contrastBoost));
       return exposureBoost === null ? null : { ...cur, exposureBoost };
     });
-    const autoContrastButton = autoButton(ready, "Auto-adjust the mask contrast", "auto mask contrast", (histogram) => {
+    const autoContrastButton = autoButton(ready, "Auto contrast", "Auto-adjust the mask contrast", "auto mask contrast", (histogram) => {
       const cur = live();
       const contrastBoost = finite(autoContrast(histogram.first, histogram.last, cur));
       return contrastBoost === null ? null : { ...cur, contrastBoost };
     });
-    const compensation = (spec: SliderSpec, button: ReactNode) =>
-      inMask ? slider(spec) : withButton(slider(spec), button);
+    // The buttons sit below the sliders, not in their rows, so every value on
+    // the page lines up as in core's panels.
     return [
       h(ToneGraph, { key: "graph" }),
-      unstableNote,
-      slider(SMOOTHING_SLIDER),
-      compensation(EXPOSURE_SLIDER, autoExposureButton),
-      visible.contrast ? compensation(CONTRAST_SLIDER, autoContrastButton) : null,
+      h(
+        Stack,
+        { key: "sliders", gap: 2 },
+        slider(SMOOTHING_SLIDER),
+        slider(EXPOSURE_SLIDER),
+        visible.contrast ? slider(CONTRAST_SLIDER) : null,
+      ),
+      inMask
+        ? null
+        : h(Row, { key: "auto", gap: 6, justify: "flex-end" }, autoExposureButton, visible.contrast ? autoContrastButton : null),
     ];
   };
 
   const pages: Record<Tab, () => ReactNode[]> = {
-    simple: () => BAND_SLIDERS.map(slider),
+    simple: () => [h(Stack, { key: "bands", gap: 2 }, ...BAND_SLIDERS.map(slider))],
     advanced: advancedPage,
     masking: () => [
       choose("Luminance estimator", p.estimator, ESTIMATOR_OPTIONS, (estimator) => ({ ...live(), estimator }), "luminance estimator"),
       choose("Preserve details", p.details, DETAILS_OPTIONS, (details) => ({ ...live(), details }), "preserve details"),
-      ...(visible.filter ? [slider(DIFFUSION_SLIDER), slider(DIAMETER_SLIDER), slider(FEATHERING_SLIDER)] : []),
+      visible.filter
+        ? h(Stack, { key: "filter", gap: 2 }, slider(DIFFUSION_SLIDER), slider(DIAMETER_SLIDER), slider(FEATHERING_SLIDER))
+        : null,
     ],
   };
 
@@ -334,7 +347,8 @@ export function TonePanel() {
 
   return h(
     Stack,
-    { gap: 8, style: { padding: "6px 8px 8px" } },
+    // A core panel's dock body pads 12 px; a mask's Adjust card pads itself.
+    { gap: 6, style: inMask ? undefined : { padding: 12 } },
     presetMenu,
     h(SegmentedControl, {
       value: tab,
@@ -347,16 +361,17 @@ export function TonePanel() {
         api().settings.set(TAB_SETTING, picked.value);
       },
     }),
-    h("div", { style: { display: "flex", flexDirection: "column", gap: 4 } }, ...pages[tab]()),
+    h(Stack, { gap: 4 }, ...pages[tab]()),
     inMask
       ? null
       : h(Toggle, { label: "Display exposure mask", checked: showMask, onChange: (on: boolean) => store().getState().setShowMask(on) }),
     inMask
       ? null
-      : h(
-          "span",
-          { title: ADJUST_TOOLTIP },
-          h(Toggle, { label: "Adjust on image", checked: adjusting, onChange: (on: boolean) => store().getState().setAdjusting(on) }),
-        ),
+      : h(Toggle, {
+          label: "Adjust on image",
+          title: ADJUST_TOOLTIP,
+          checked: adjusting,
+          onChange: (on: boolean) => store().getState().setAdjusting(on),
+        }),
   );
 }

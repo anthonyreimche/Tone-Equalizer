@@ -11,6 +11,6 @@ export function countingParams(content: Record<string, unknown> = {}): { params:
       reads++;
       return Reflect.ownKeys(target);
     },
-  }) as DevelopParams;
+  }) as unknown as DevelopParams;
   return { params, reads: () => reads };
 }

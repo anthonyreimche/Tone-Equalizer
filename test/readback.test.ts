@@ -7,7 +7,7 @@ import { DEFAULT_PARAMS, drawCounts } from "../src/model";
 import { PROBE_KEY, VIEW_MODE_KEY, deriveAll, qualified } from "../src/params";
 import { decodeProbe, maskViewPatch, probeBag, probeSignature, startLiveProbe, startProbe, type ProbeDeps, type Readback } from "../src/readback";
 import { initRuntime } from "../src/runtime";
-import type { DevelopParams, DevelopStoreState } from "../src/safelight";
+import type { DevelopParams, DevelopState, HistogramData } from "../src/safelight";
 import { initStore, store, type Probe } from "../src/store";
 import { fakeApi, fakeBitmap } from "./support/fake-api";
 
@@ -85,11 +85,11 @@ describe("startProbe", () => {
     expect(rig.renders[0][VIEW_MODE_KEY]).toBe(2);
     expect(published[0]?.ev[0]).toBeCloseTo(-4, 3);
     expect(published[0]?.histogram?.count).toBe(2);
-    rig.develop.setState({ histogram: {} } as Partial<DevelopStoreState>);
+    rig.develop.setState({ histogram: {} } as Partial<DevelopState>);
     await vi.advanceTimersByTimeAsync(200);
     expect(rig.renders).toHaveLength(2);
     stop();
-    rig.develop.setState({ histogram: {} } as Partial<DevelopStoreState>);
+    rig.develop.setState({ histogram: {} } as Partial<DevelopState>);
     await vi.advanceTimersByTimeAsync(500);
     expect(rig.renders).toHaveLength(2);
   });
@@ -110,7 +110,7 @@ describe("startProbe", () => {
     });
     await vi.advanceTimersByTimeAsync(0);
     fail = true;
-    rig.develop.setState({ histogram: {} } as Partial<DevelopStoreState>);
+    rig.develop.setState({ histogram: {} } as Partial<DevelopState>);
     await vi.advanceTimersByTimeAsync(0);
     rig.develop.setState({ photoId: null });
     await vi.advanceTimersByTimeAsync(0);
@@ -241,14 +241,13 @@ describe("startProbe", () => {
         throttleMs: 0,
       });
       const again = async () => {
-        rig.develop.setState({ histogram: {} } as Partial<DevelopStoreState>);
+        rig.develop.setState({ histogram: {} } as Partial<DevelopState>);
         await vi.advanceTimersByTimeAsync(0);
       };
       return { rig, state, again };
     }
 
     it.each([
-      ["no frame", /no frame/],
       ["throws", /context lost/],
       ["blank", /blank/],
       ["readback throws", /canvas lost/],
@@ -265,9 +264,9 @@ describe("startProbe", () => {
     });
 
     it("stays quiet across retries that fail in other ways, and warns again for the next photo", async () => {
-      const { rig, state, again } = start("no frame");
+      const { rig, state, again } = start("throws");
       await vi.advanceTimersByTimeAsync(0);
-      state.outcome = "throws";
+      state.outcome = "readback throws";
       await again();
       state.outcome = "blank";
       await again();
@@ -282,13 +281,13 @@ describe("startProbe", () => {
     });
 
     it("warns again on returning to a photo that failed before", async () => {
-      const { rig, state, again } = start("no frame");
+      const { rig, state, again } = start("blank");
       await vi.advanceTimersByTimeAsync(0);
       state.outcome = "ok";
       rig.develop.setState({ photoId: "p2" });
       await vi.advanceTimersByTimeAsync(0);
       expect(warn).toHaveBeenCalledTimes(1);
-      state.outcome = "no frame";
+      state.outcome = "blank";
       rig.develop.setState({ photoId: "p1" });
       await vi.advanceTimersByTimeAsync(0);
       await again();
@@ -296,7 +295,7 @@ describe("startProbe", () => {
     });
 
     it("warns again for a photo whose probe recovered and then failed", async () => {
-      const { state, again } = start("no frame");
+      const { state, again } = start("blank");
       await vi.advanceTimersByTimeAsync(0);
       state.outcome = "ok";
       await again();
@@ -307,10 +306,28 @@ describe("startProbe", () => {
       expect(String(warn.mock.calls[1][0])).toMatch(/context lost/);
     });
 
-    it("words a missing frame as expected while a RAW decodes", async () => {
-      start("no frame");
+    it("logs a missing frame, expected while a RAW decodes, once per photo at debug level, never as a warning", async () => {
+      const debug = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+      const { rig, again } = start("no frame");
       await vi.advanceTimersByTimeAsync(0);
-      expect(String(warn.mock.calls[0][0])).toMatch(/no exposure reading yet .*expected while a RAW is still decoding/);
+      await again();
+      expect(warn).not.toHaveBeenCalled();
+      expect(debug).toHaveBeenCalledTimes(1);
+      expect(String(debug.mock.calls[0][0])).toMatch(/^\[tone-equalizer\] no exposure reading yet for photo p1: .*expected while a RAW is still decoding/);
+      rig.develop.setState({ photoId: "p2" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(debug).toHaveBeenCalledTimes(2);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("still warns about a real failure that follows a missing frame for the same photo", async () => {
+      vi.spyOn(console, "debug").mockImplementation(() => undefined);
+      const { state, again } = start("no frame");
+      await vi.advanceTimersByTimeAsync(0);
+      state.outcome = "throws";
+      await again();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toMatch(/context lost/);
     });
 
     it("says nothing while the probe works", async () => {
@@ -345,9 +362,9 @@ describe("startProbe", () => {
     startProbe({ develop: rig.develop, render, readback, publish: () => undefined, throttleMs: 0 });
     await vi.advanceTimersByTimeAsync(0);
     const preview = {} as DevelopParams;
-    rig.develop.setState({ previewParams: preview, previewParamBag: { "other.stage.amount": 0.9 }, histogram: {} });
+    rig.develop.setState({ previewParams: preview, previewParamBag: { "other.stage.amount": 0.9 }, histogram: {} as HistogramData });
     await vi.advanceTimersByTimeAsync(0);
-    rig.develop.setState({ previewParams: null, previewParamBag: null, histogram: {} });
+    rig.develop.setState({ previewParams: null, previewParamBag: null, histogram: {} as HistogramData });
     await vi.advanceTimersByTimeAsync(0);
     expect(render).toHaveBeenCalledTimes(3);
     const [, previewParams, previewBag] = render.mock.calls[1];
@@ -388,8 +405,8 @@ describe("startProbe", () => {
 });
 
 describe("probeSignature", () => {
-  const paramsWith = (values: Record<string, unknown>): DevelopParams => ({ ...values }) as DevelopParams;
-  const sign = (over: Partial<DevelopStoreState> = {}) => probeSignature({ ...fakeApi(deriveAll(DEFAULT_PARAMS)).develop.getState(), ...over });
+  const paramsWith = (values: Record<string, unknown>): DevelopParams => ({ ...values }) as unknown as DevelopParams;
+  const sign = (over: Partial<DevelopState> = {}) => probeSignature({ ...fakeApi(deriveAll(DEFAULT_PARAMS)).develop.getState(), ...over });
   const base = () => sign();
 
   it("follows what the probe is rendered from: the boosts and the filter, the core params, the other stages, the photo", () => {
@@ -566,7 +583,7 @@ describe("startLiveProbe", () => {
     initStore();
     const stop = startLiveProbe();
     await vi.advanceTimersByTimeAsync(0);
-    rig.develop.setState({ histogram: {} } as Partial<DevelopStoreState>);
+    rig.develop.setState({ histogram: {} } as Partial<DevelopState>);
     await vi.advanceTimersByTimeAsync(200);
     stop();
     expect(rig.renders).toHaveLength(2);

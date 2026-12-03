@@ -150,7 +150,7 @@ function scroll(layer: HTMLElement, init: WheelEventInit) {
 }
 
 /** Core params are opaque to the extension; any record with different content stands in. */
-const coreParams = (content: Record<string, unknown>) => content as DevelopParams;
+const coreParams = (content: Record<string, unknown>) => content as unknown as DevelopParams;
 
 const bandsNow = () => readParams(rig.develop.getState().paramBag).bands;
 

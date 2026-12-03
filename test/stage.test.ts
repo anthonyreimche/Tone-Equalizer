@@ -29,13 +29,24 @@ import {
   glslLiteral,
 } from "../src/glsl";
 import { DERIVED_KEYS, EDIT_KEYS, MASK_VARIABLE, STAGE_ID, VIEW_MODE_KEY, VIEW_STAGE_ID } from "../src/params";
-import { allStages, correctionStage, viewStage } from "../src/stage";
+import { CONTRAST_SLIDER, EXPOSURE_SLIDER, FEATHERING_SLIDER } from "../src/Panel";
+import { EDIT_UNIFORMS, allStages, correctionStage, viewStage } from "../src/stage";
 import { fetchBudget, inlineFetches } from "./support/fetch-budget";
 
 describe("masks", () => {
   it("runs the correction again inside masks, and never the mask view", () => {
     expect(correctionStage().mask).toEqual({ maskable: true });
     expect(viewStage().mask).toBeUndefined();
+  });
+});
+
+describe("the edit's uniform labels", () => {
+  it.each([
+    ["exposureBoost", EXPOSURE_SLIDER.commitLabel],
+    ["contrastBoost", CONTRAST_SLIDER.commitLabel],
+    ["feathering", FEATHERING_SLIDER.commitLabel],
+  ])("labels %s as its slider commits it", (key, label) => {
+    expect(EDIT_UNIFORMS.find((u) => u.key === key)?.label).toBe(label);
   });
 });
 
@@ -151,6 +162,10 @@ describe("the view stage", () => {
     expect(stage.passes).toBeUndefined();
     expect(inlineFetches(VIEW_GLSL, "")).toBe(0);
     expect(VIEW_GLSL).toContain(`isv_${MASK_VARIABLE}`);
+  });
+
+  it("is dormant while no capture patch switches it on", () => {
+    expect(stage.dormantWhen).toEqual({ mode: 0 });
   });
 
   it("keeps its switch out of presets: no label, per-image", () => {
