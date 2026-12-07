@@ -24,7 +24,7 @@ function reset(): void {
   const dev = api().stores.useDevelopStore.getState();
   dev.setDynParams(resetPatch());
   store().getState().setUnstable(false);
-  void dev.commitEdit("Tone Equalizer reset");
+  void dev.commitEdit("Tone Equalizer reset", { detail: "All settings" });
 }
 
 export function activate(host: SafelightAPI): void {

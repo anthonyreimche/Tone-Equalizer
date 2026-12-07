@@ -264,7 +264,8 @@ describe("TonePanel", () => {
     const p = readParams(rig.develop.getState().paramBag);
     expect(p.bands[4]).toBeCloseTo(1.33, 6);
     expect(p.exposureBoost).toBeCloseTo(-0.5, 6);
-    expect(rig.commits).toEqual(["Tone Equalizer preset Relight: fill-in"]);
+    expect(rig.commits).toEqual(["Tone Equalizer preset"]);
+    expect(rig.details).toEqual(["Tone Equalizer preset: Relight: fill-in"]);
   });
 
   it("offers all thirteen presets, in darktable's order", () => {
@@ -550,5 +551,13 @@ describe("the panel off the Advanced tab", () => {
     act(() => store().getState().setProbe(probeFor(spread())));
     act(() => rig.develop.setState({ params: paramsWith({ exposure: 1 }) }));
     expect(screen.getByRole("button", { name: "Auto-adjust the mask exposure" }).hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("commit details", () => {
+  it("names the bands a curve drag moved", async () => {
+    const { bandsDetail } = await import("../src/graph-model");
+    expect(bandsDetail([0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, -0.5])).toBe("−4 EV +1.00 EV · +0 EV −0.50 EV");
+    expect(bandsDetail([1, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0])).toBe("");
   });
 });

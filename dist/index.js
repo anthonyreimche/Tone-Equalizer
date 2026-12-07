@@ -82,10 +82,10 @@ function _(e, t) {
 function ee(e) {
 	return l * Math.max(e, 1);
 }
-function v(e) {
+function te(e) {
 	return 4 * (2 * (e < 4 ? 1 : Math.floor(e / 4)) + 1);
 }
-function y(e, t) {
+function ne(e, t) {
 	let n = _(t, a);
 	switch (h(e)) {
 		case "none": return 0;
@@ -93,11 +93,11 @@ function y(e, t) {
 			let e = ee(n);
 			return Math.min(Math.max(1, Math.ceil(Math.log(3 * e * e + 1) / Math.log(4))), 14);
 		}
-		case "guided": return Math.min(Math.max(1, Math.ceil(Math.log2(v(n)))), 14);
+		case "guided": return Math.min(Math.max(1, Math.ceil(Math.log2(te(n)))), 14);
 	}
 }
-function b(e) {
-	let t = y(e.details, e.blending);
+function v(e) {
+	let t = ne(e.details, e.blending);
 	switch (h(e.details)) {
 		case "none": return {
 			eigf: 0,
@@ -115,19 +115,19 @@ function b(e) {
 }
 //#endregion
 //#region src/curve.ts
-var x = Math.fround;
-function S(e) {
-	return x(x(2 * x(e)) * x(e));
+var y = Math.fround;
+function b(e) {
+	return y(y(2 * y(e)) * y(e));
 }
-function C(e, t) {
-	return x(Math.exp(x(-x(x(e) * x(e)) / t)));
+function x(e, t) {
+	return y(Math.exp(y(-y(y(e) * y(e)) / t)));
 }
-function w(n) {
-	let r = S(n), i = /* @__PURE__ */ new Float32Array(72);
-	for (let n = 0; n < 9; n++) for (let a = 0; a < 8; a++) i[n * 8 + a] = C(x(e[n] - t[a]), r);
+function re(n) {
+	let r = b(n), i = /* @__PURE__ */ new Float32Array(72);
+	for (let n = 0; n < 9; n++) for (let a = 0; a < 8; a++) i[n * 8 + a] = x(y(e[n] - t[a]), r);
 	return i;
 }
-function T(e, t, n, r) {
+function S(e, t, n, r) {
 	if (n < r || r < 2 || n < 2) return null;
 	let i = new Float64Array(r * r), a = new Float64Array(r);
 	for (let o = 0; o < r; o++) {
@@ -174,8 +174,8 @@ function T(e, t, n, r) {
 	let l = Float32Array.from(c);
 	return l.every(Number.isFinite) ? l : null;
 }
-function E(e, t) {
-	let n = Float32Array.from(e, (e) => x(2 ** x(e))), r = T(w(t), n, 9, 8);
+function C(e, t) {
+	let n = Float32Array.from(e, (e) => y(2 ** y(e))), r = S(re(t), n, 9, 8);
 	return r ? {
 		weights: Array.from(r),
 		sigma: t,
@@ -186,40 +186,35 @@ function E(e, t) {
 		valid: !1
 	};
 }
-function D(e, n) {
-	let r = S(n.sigma), a = x(Math.min(Math.max(e, -8), 0)), o = 0;
-	for (let e = 0; e < 8; e++) o = x(o + x(C(x(a - t[e]), r) * n.weights[e]));
+function w(e, n) {
+	let r = b(n.sigma), a = y(Math.min(Math.max(e, -8), 0)), o = 0;
+	for (let e = 0; e < 8; e++) o = y(o + y(x(y(a - t[e]), r) * n.weights[e]));
 	return Math.min(Math.max(o, i), 4);
 }
-function te(t) {
-	return e.map((e) => D(e, t));
+function ie(t) {
+	return e.map((e) => w(e, t));
 }
-function ne(t, n, r, i) {
-	let a = S(x(x(x(n) * x(n)) / 2)), o = Float32Array.from(t, (t, n) => x(x(2 ** x(t)) * x(2 ** x(C(x(e[n] - x(r)), a) * x(i))))), s = T(w(n), o, 9, 8);
-	return s ? te({
+function ae(t, n, r, i) {
+	let a = b(y(y(y(n) * y(n)) / 2)), o = Float32Array.from(t, (t, n) => y(y(2 ** y(t)) * y(2 ** y(x(y(e[n] - y(r)), a) * y(i))))), s = S(re(n), o, 9, 8);
+	return s ? ie({
 		weights: Array.from(s),
 		sigma: n
-	}).map((e) => x(Math.log2(e))) : null;
-}
-function re(e) {
-	let t = /* @__PURE__ */ new Float64Array(256);
-	for (let n = 0; n < 256; n++) t[n] = Math.log2(D(8 * n / 255 - 8, e));
-	return t;
+	}).map((e) => y(Math.log2(e))) : null;
 }
 //#endregion
 //#region src/measure.ts
-var O = Math.fround, k = 512, ie = (e) => O(16 * O(e) / O(k - 1) - 10);
-function ae(e) {
-	let t = new Int32Array(k), n = 0;
+var T = Math.fround, E = 512, oe = (e) => T(16 * T(e) / T(E - 1) - 10);
+function se(e) {
+	let t = new Int32Array(E), n = 0;
 	for (let r = 0; r < e.length; r++) {
 		let i = e[r];
 		if (!Number.isFinite(i)) continue;
-		let a = Math.trunc(O(O(O(i + 10) / 16) * k));
-		t[Math.min(Math.max(a, 0), k - 1)]++, n++;
+		let a = Math.trunc(T(T(T(i + 10) / 16) * E));
+		t[Math.min(Math.max(a, 0), E - 1)]++, n++;
 	}
 	if (n === 0) return null;
-	let r = Math.trunc(O(O(n) * O(.05))), i = Math.trunc(O(O(n) * O(1 - O(.95)))), a = 0, o = 0;
-	for (let e = 0; e < k; e++) {
+	let r = Math.trunc(T(T(n) * T(.05))), i = Math.trunc(T(T(n) * T(1 - T(.95)))), a = 0, o = 0;
+	for (let e = 0; e < E; e++) {
 		let n = a;
 		if (a += t[e], n < r && r <= a) {
 			o = e;
@@ -228,7 +223,7 @@ function ae(e) {
 	}
 	a = 0;
 	let s = 0;
-	for (let e = k - 1; e >= 0; e--) {
+	for (let e = E - 1; e >= 0; e--) {
 		let n = a;
 		if (a += t[e], n < i && i <= a) {
 			s = e;
@@ -236,42 +231,42 @@ function ae(e) {
 		}
 	}
 	let c = /* @__PURE__ */ new Int32Array(256), l = 1;
-	for (let e = 0; e < k; e++) {
-		let n = ie(e), r = Math.min(Math.max(Math.trunc(O(O(O(n + 8) / 8) * 256)), 0), 255);
+	for (let e = 0; e < E; e++) {
+		let n = oe(e), r = Math.min(Math.max(Math.trunc(T(T(T(n + 8) / 8) * 256)), 0), 255);
 		c[r] += t[e], c[r] > l && (l = c[r]);
 	}
 	return {
 		bins: c,
 		max: l,
-		first: ie(o),
-		last: ie(s),
+		first: oe(o),
+		last: oe(s),
 		count: n
 	};
 }
-function oe(e, t, r, i) {
-	let a = O(2 ** O(r)), o = O(2 ** O(i)), s = (e) => O(O(O(O(O(2 ** O(e)) - n) / o) + n) / a), c = s(e), l = s(t), u = O(n - O(2 ** -7)), d = O(O(2 ** -1) - n);
+function ce(e, t, r, i) {
+	let a = T(2 ** T(r)), o = T(2 ** T(i)), s = (e) => T(T(T(T(T(2 ** T(e)) - n) / o) + n) / a), c = s(e), l = s(t), u = T(n - T(2 ** -7)), d = T(T(2 ** -1) - n);
 	return {
 		fd: c,
 		ld: l,
 		s1: u,
 		s2: d,
 		c: o,
-		mix: O(O(c * d) + O(l * u))
+		mix: T(T(c * d) + T(l * u))
 	};
 }
-function se(e, t, r, i) {
-	let { s1: a, s2: o, mix: s } = oe(e, t, r, i);
-	return O(Math.log2(O(O(n * O(a + o)) / s)));
+function le(e, t, r, i) {
+	let { s1: a, s2: o, mix: s } = ce(e, t, r, i);
+	return T(Math.log2(T(T(n * T(a + o)) / s)));
 }
-function ce(e, t, r) {
-	let { fd: i, ld: a, c: o, mix: s } = oe(e, t, r.exposureBoost, r.contrastBoost), c = O(Math.log2(O(O(s / O(n * O(a - i))) / o))), l = O(r.feathering);
+function ue(e, t, r) {
+	let { fd: i, ld: a, c: o, mix: s } = ce(e, t, r.exposureBoost, r.contrastBoost), c = T(Math.log2(T(T(s / T(n * T(a - i))) / o))), l = T(r.feathering);
 	if (r.details === "eigf" && c > 0) {
-		let e = O(O(-.0276) + .01823 * l + O(O(O(.7566) - 1) * c));
-		l < 5 ? c = O(c + e) : l < 10 && (c = O(c + O(e * O(2 - O(l / 5)))));
-	} else r.details === "guided" && c > 0 && (c = O(O(.0235) + O(O(1.1225) * c)));
-	return O(O(r.contrastBoost) + c);
+		let e = T(T(-.0276) + .01823 * l + T(T(T(.7566) - 1) * c));
+		l < 5 ? c = T(c + e) : l < 10 && (c = T(c + T(e * T(2 - T(l / 5)))));
+	} else r.details === "guided" && c > 0 && (c = T(T(.0235) + T(T(1.1225) * c)));
+	return T(T(r.contrastBoost) + c);
 }
-var le = [
+var de = [
 	[
 		.076555024,
 		.124401914,
@@ -288,7 +283,7 @@ var le = [
 		.076555024
 	]
 ];
-function ue(e, t, n, r, i) {
+function fe(e, t, n, r, i) {
 	if (r < 0 || i < 0 || r >= t || i >= n) return null;
 	let a = 0;
 	for (let o = 0; o < 3; o++) {
@@ -296,59 +291,59 @@ function ue(e, t, n, r, i) {
 		for (let n = 0; n < 3; n++) {
 			let i = Math.min(Math.max(r - 1 + n, 0), t - 1), c = e[s * t + i];
 			if (!Number.isFinite(c)) return null;
-			a += 2 ** c * le[o][n];
+			a += 2 ** c * de[o][n];
 		}
 	}
 	return Math.log2(a);
 }
 //#endregion
 //#region src/overlay-model.ts
-var de = .25, fe = .1;
-function pe(e) {
-	return e.shiftKey ? 1 : e.altKey ? fe : de;
+var pe = .25, me = .1;
+function he(e) {
+	return e.shiftKey ? 1 : e.altKey ? me : pe;
 }
-function me(e) {
+function ge(e) {
 	let t = e.deltaY === 0 ? e.deltaX : e.deltaY, n = e.deltaMode === 1 ? t * 16 : e.deltaMode === 2 ? t * 120 : t;
 	return n === 0 ? 0 : -n;
 }
-var he = 100, ge = 33;
-function _e() {
+var _e = 100, ve = 33;
+function ye() {
 	let e = 0;
 	return {
 		push(t) {
-			let n = me(t);
-			if (Math.abs(n) >= ge) return e = 0, Math.sign(n) * Math.max(1, Math.round(Math.abs(n) / he));
+			let n = ge(t);
+			if (Math.abs(n) >= ve) return e = 0, Math.sign(n) * Math.max(1, Math.round(Math.abs(n) / _e));
 			(n > 0 && e < 0 || n < 0 && e > 0) && (e = 0), e += n;
-			let r = Math.trunc(e / he) || 0;
-			return e -= r * he, r;
+			let r = Math.trunc(e / _e) || 0;
+			return e -= r * _e, r;
 		},
 		reset() {
 			e = 0;
 		}
 	};
 }
-function ve(e) {
+function be(e) {
 	if (e === null || !Number.isFinite(e)) return "? EV";
 	let t = Math.round(e * 10) / 10;
 	return `${t >= 0 ? "+" : "−"}${Math.abs(t).toFixed(1)} EV`;
 }
-var ye = (e) => Math.min(Math.max(e, 0), 1) ** (1 / 2.2);
-function be(e) {
-	let t = Math.round(255 * ye(e));
+var xe = (e) => Math.min(Math.max(e, 0), 1) ** (1 / 2.2);
+function Se(e) {
+	let t = Math.round(255 * xe(e));
 	return `rgb(${t}, ${t}, ${t})`;
 }
-function xe(e) {
-	return ye(e) > .5 ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
+function Ce(e) {
+	return xe(e) > .5 ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
 }
-function Se(e) {
+function we(e) {
 	return Math.min(Math.max(.5 * e, -1), 1) * (Math.PI / 2);
 }
-var A = (e) => (Math.abs(e) < .005 ? 0 : e).toFixed(2);
-function Ce(e, t) {
-	return e === null || !t.valid ? 0 : Math.log2(D(e, t));
+var D = (e) => (Math.abs(e) < .005 ? 0 : e).toFixed(2);
+function Te(e, t) {
+	return e === null || !t.valid ? 0 : Math.log2(w(e, t));
 }
-var we = 4, Te = 1.5, Ee = .9, De = .8;
-function Oe(e, t) {
+var Ee = 4, De = 1.5, Oe = .9, ke = .8;
+function Ae(e, t) {
 	return [
 		{
 			x1: e + 16,
@@ -376,23 +371,23 @@ function Oe(e, t) {
 		}
 	];
 }
-function ke(e, t, n, r) {
+function je(e, t, n, r) {
 	let i = e + 16 + 8, a = r + 8;
 	return {
 		x: i,
 		y: t - a / 2,
 		width: n + 8,
 		height: a,
-		textX: i + we,
+		textX: i + Ee,
 		textY: t
 	};
 }
-function Ae(e, t, n, r) {
+function Me(e, t, n, r) {
 	if (r === 0) return "";
 	let i = e + n * Math.cos(Math.PI + r), a = t + n * Math.sin(Math.PI + r);
-	return `M ${A(e - n)} ${A(t)} A ${n} ${n} 0 0 ${+(r > 0)} ${A(i)} ${A(a)}`;
+	return `M ${D(e - n)} ${D(t)} A ${n} ${n} 0 0 ${+(r > 0)} ${D(i)} ${D(a)}`;
 }
-function je(e, t) {
+function Ne(e, t) {
 	if (!t || t.w <= 0 || t.h <= 0) return null;
 	let n = (e.x - t.x) / t.w, r = (e.y - t.y) / t.h;
 	return n < 0 || n >= 1 || r < 0 || r >= 1 ? null : {
@@ -402,7 +397,7 @@ function je(e, t) {
 }
 //#endregion
 //#region src/params.ts
-var j = "tone-equalizer", Me = `${j}.correction`, Ne = `${j}.mask-view`, Pe = "toneEqualizerMask", M = [
+var O = "tone-equalizer", k = `${O}.correction`, Pe = `${O}.mask-view`, Fe = "toneEqualizerMask", A = [
 	"b0",
 	"b1",
 	"b2",
@@ -412,8 +407,8 @@ var j = "tone-equalizer", Me = `${j}.correction`, Ne = `${j}.mask-view`, Pe = "t
 	"b6",
 	"b7",
 	"b8"
-], Fe = [
-	...M,
+], Ie = [
+	...A,
 	"smoothing",
 	"exposureBoost",
 	"contrastBoost",
@@ -422,7 +417,7 @@ var j = "tone-equalizer", Me = `${j}.correction`, Ne = `${j}.mask-view`, Pe = "t
 	"diffusion",
 	"diameter",
 	"feathering"
-], Ie = [
+], Le = [
 	"on",
 	"w0",
 	"w1",
@@ -440,10 +435,10 @@ var j = "tone-equalizer", Me = `${j}.correction`, Ne = `${j}.mask-view`, Pe = "t
 	"fContrast",
 	"fNorm"
 ];
-function N(e) {
-	return `${Me}.${e}`;
+function j(e) {
+	return `${k}.${e}`;
 }
-var Le = N("probe"), Re = `${Ne}.mode`, P = {
+var Re = j("probe"), ze = `${Pe}.mode`, M = {
 	band: {
 		min: -2,
 		max: 2
@@ -468,63 +463,63 @@ var Le = N("probe"), Re = `${Ne}.mode`, P = {
 		min: .01,
 		max: 1e4
 	}
-}, F = (e, t) => Math.min(Math.max(e, t.min), t.max);
-function I(e, t) {
-	let n = e[N(t)];
+}, N = (e, t) => Math.min(Math.max(e, t.min), t.max);
+function P(e, t) {
+	let n = e[j(t)];
 	return typeof n == "number" && Number.isFinite(n) ? n : null;
 }
-function ze(e, t, n) {
-	let r = I(e, t);
+function Be(e, t, n) {
+	let r = P(e, t);
 	return r !== null && Number.isInteger(r) && r >= 0 && r < n.length ? n[r] : n[0];
 }
-function L(e) {
-	let t = (t, n, r) => F(n + (I(e, t) ?? 0), r);
+function F(e) {
+	let t = (t, n, r) => N(n + (P(e, t) ?? 0), r);
 	return {
-		bands: M.map((t) => F(I(e, t) ?? 0, P.band)),
-		curveSmoothing: F(I(e, "smoothing") ?? 0, P.smoothing),
-		exposureBoost: F(I(e, "exposureBoost") ?? 0, P.boost),
-		contrastBoost: F(I(e, "contrastBoost") ?? 0, P.boost),
-		details: ze(e, "details", u),
-		estimator: ze(e, "estimator", d),
-		iterations: Math.round(t("diffusion", f.iterations, P.iterations)),
-		blending: t("diameter", f.blending, P.blending),
-		feathering: t("feathering", f.feathering, P.feathering)
+		bands: A.map((t) => N(P(e, t) ?? 0, M.band)),
+		curveSmoothing: N(P(e, "smoothing") ?? 0, M.smoothing),
+		exposureBoost: N(P(e, "exposureBoost") ?? 0, M.boost),
+		contrastBoost: N(P(e, "contrastBoost") ?? 0, M.boost),
+		details: Be(e, "details", u),
+		estimator: Be(e, "estimator", d),
+		iterations: Math.round(t("diffusion", f.iterations, M.iterations)),
+		blending: t("diameter", f.blending, M.blending),
+		feathering: t("feathering", f.feathering, M.feathering)
 	};
-}
-function Be(e) {
-	let t = {};
-	return M.forEach((n, r) => {
-		t[N(n)] = e.bands[r];
-	}), t[N("smoothing")] = e.curveSmoothing, t[N("exposureBoost")] = e.exposureBoost, t[N("contrastBoost")] = e.contrastBoost, t[N("details")] = u.indexOf(e.details), t[N("estimator")] = d.indexOf(e.estimator), t[N("diffusion")] = e.iterations - f.iterations, t[N("diameter")] = e.blending - f.blending, t[N("feathering")] = e.feathering - f.feathering, t;
 }
 function Ve(e) {
-	let t = h(e.details), n = m(e), r = b(e);
-	return {
-		[N("fMode")]: t === "none" ? 0 : t === "guided" ? 1 : 2,
-		[N("fAverage")]: +!!g(e.details),
-		[N("fIterations")]: e.iterations,
-		[N("fLevels")]: y(e.details, e.blending),
-		[N("fDrawsEigf")]: r.eigf,
-		[N("fDrawsGuided")]: r.guided,
-		[N("fDiameter")]: e.blending / 100,
-		[N("fEps")]: 1 / e.feathering,
-		[N("fExposure")]: n.exposure,
-		[N("fFulcrum")]: n.fulcrum,
-		[N("fContrast")]: n.contrast,
-		[N("fNorm")]: d.indexOf(e.estimator)
-	};
+	let t = {};
+	return A.forEach((n, r) => {
+		t[j(n)] = e.bands[r];
+	}), t[j("smoothing")] = e.curveSmoothing, t[j("exposureBoost")] = e.exposureBoost, t[j("contrastBoost")] = e.contrastBoost, t[j("details")] = u.indexOf(e.details), t[j("estimator")] = d.indexOf(e.estimator), t[j("diffusion")] = e.iterations - f.iterations, t[j("diameter")] = e.blending - f.blending, t[j("feathering")] = e.feathering - f.feathering, t;
 }
 function He(e) {
+	let t = h(e.details), n = m(e), r = v(e);
 	return {
-		[N("on")]: 1,
-		[N("w0")]: e.weights.slice(0, 4),
-		[N("w1")]: e.weights.slice(4, 8),
-		[N("gDenom")]: 1 / (2 * e.sigma * e.sigma)
+		[j("fMode")]: t === "none" ? 0 : t === "guided" ? 1 : 2,
+		[j("fAverage")]: +!!g(e.details),
+		[j("fIterations")]: e.iterations,
+		[j("fLevels")]: ne(e.details, e.blending),
+		[j("fDrawsEigf")]: r.eigf,
+		[j("fDrawsGuided")]: r.guided,
+		[j("fDiameter")]: e.blending / 100,
+		[j("fEps")]: 1 / e.feathering,
+		[j("fExposure")]: n.exposure,
+		[j("fFulcrum")]: n.fulcrum,
+		[j("fContrast")]: n.contrast,
+		[j("fNorm")]: d.indexOf(e.estimator)
 	};
 }
-function Ue() {
+function Ue(e) {
+	return {
+		[j("on")]: 1,
+		[j("w0")]: e.weights.slice(0, 4),
+		[j("w1")]: e.weights.slice(4, 8),
+		[j("gDenom")]: 1 / (2 * e.sigma * e.sigma)
+	};
+}
+function We() {
 	let e = {};
-	for (let t of Ie) e[N(t)] = t === "w0" || t === "w1" ? [
+	for (let t of Le) e[j(t)] = t === "w0" || t === "w1" ? [
 		0,
 		0,
 		0,
@@ -532,60 +527,60 @@ function Ue() {
 	] : 0;
 	return e;
 }
-function R(e) {
-	return E(e.bands, p(e.curveSmoothing));
+function I(e) {
+	return C(e.bands, p(e.curveSmoothing));
 }
-function We(e, t = R(e)) {
+function Ge(e, t = I(e)) {
 	return e.bands.some((e) => e !== 0) && t.valid;
 }
-function Ge(e) {
-	let t = Be(L(Be(e)));
+function Ke(e) {
+	let t = Ve(F(Ve(e)));
 	return {
 		edit: t,
-		read: L(t)
+		read: F(t)
 	};
 }
-function z(e) {
-	let { edit: t, read: n } = Ge(e), r = R(n);
+function L(e) {
+	let { edit: t, read: n } = Ke(e), r = I(n);
 	return {
 		...t,
-		...We(n, r) ? {
-			...Ve(n),
-			...He(r)
-		} : Ue()
+		...Ge(n, r) ? {
+			...He(n),
+			...Ue(r)
+		} : We()
 	};
 }
-function Ke() {
-	return z(f);
+function qe() {
+	return L(f);
 }
-var qe = (e, t) => Array.isArray(t) ? Array.isArray(e) && e.length === t.length && e.every((e, n) => e === t[n]) : e === t;
-function Je(e) {
-	if (!Fe.some((t) => N(t) in e)) return null;
-	let t = z(L(e));
-	return Object.entries(t).every(([t, n]) => qe(e[t], n)) ? null : t;
-}
+var Je = (e, t) => Array.isArray(t) ? Array.isArray(e) && e.length === t.length && e.every((e, n) => e === t[n]) : e === t;
 function Ye(e) {
+	if (!Ie.some((t) => j(t) in e)) return null;
+	let t = L(F(e));
+	return Object.entries(t).every(([t, n]) => Je(e[t], n)) ? null : t;
+}
+function Xe(e) {
 	return {
-		...Ve(Ge(e).read),
-		[Le]: 1
+		...He(Ke(e).read),
+		[Re]: 1
 	};
 }
 //#endregion
 //#region src/runtime.ts
-var Xe = null;
-function Ze(e) {
-	Xe = e;
+var Ze = null;
+function Qe(e) {
+	Ze = e;
 }
-function B() {
-	if (!Xe) throw Error("[tone-equalizer] api() called before activate()");
-	return Xe;
+function R() {
+	if (!Ze) throw Error("[tone-equalizer] api() called before activate()");
+	return Ze;
 }
-function V(e, t, ...n) {
-	return B().react.createElement(e, t, ...n);
+function z(e, t, ...n) {
+	return R().react.createElement(e, t, ...n);
 }
 //#endregion
 //#region src/schedule.ts
-function Qe(e, t) {
+function $e(e, t) {
 	let n = !1, r = !1, i = !1, a = null, o = -Infinity, s = () => {
 		a = null, !n && (r = !0, o = Date.now(), e().catch(() => void 0).finally(() => {
 			r = !1, i && !n && (i = !1, c());
@@ -608,9 +603,9 @@ function Qe(e, t) {
 }
 //#endregion
 //#region src/store.ts
-var $e = null;
-function et() {
-	$e = B().stores.create((e) => ({
+var et = null;
+function tt() {
+	et = R().stores.create((e) => ({
 		probe: null,
 		cursor: null,
 		adjusting: !1,
@@ -626,11 +621,11 @@ function et() {
 		setUnstable: (t) => e({ unstable: t })
 	}));
 }
-function H() {
-	if (!$e) throw Error("[tone-equalizer] store() called before activate()");
-	return $e;
+function B() {
+	if (!et) throw Error("[tone-equalizer] store() called before activate()");
+	return et;
 }
-function tt(e, t, n) {
+function nt(e, t, n) {
 	let r = new Float32Array(t * n);
 	for (let i = 0; i < t * n; i++) {
 		let t = 4 * i;
@@ -638,86 +633,86 @@ function tt(e, t, n) {
 	}
 	return r;
 }
-function nt(e) {
-	return {
-		...e,
-		...Ye(L(e)),
-		[Re]: 2
-	};
-}
 function rt(e) {
 	return {
-		...Ye(L(e)),
-		[Re]: 1
+		...e,
+		...Xe(F(e)),
+		[ze]: 2
 	};
 }
-var U = null;
 function it(e) {
+	return {
+		...Xe(F(e)),
+		[ze]: 1
+	};
+}
+var V = null;
+function at(e) {
 	let { width: t, height: n } = e;
 	if (t < 2 || n < 2) return null;
-	U ||= new OffscreenCanvas(t, n), U.width !== t && (U.width = t), U.height !== n && (U.height = n);
-	let r = U.getContext("2d", { willReadFrequently: !0 });
+	V ||= new OffscreenCanvas(t, n), V.width !== t && (V.width = t), V.height !== n && (V.height = n);
+	let r = V.getContext("2d", { willReadFrequently: !0 });
 	return r ? (r.clearRect(0, 0, t, n), r.drawImage(e, 0, 0), {
 		data: r.getImageData(0, 0, t, n).data,
 		width: t,
 		height: n
 	}) : null;
 }
-function at(e, t) {
-	let n = tt(e.data, e.width, e.height);
+function ot(e, t) {
+	let n = nt(e.data, e.width, e.height);
 	return {
 		width: e.width,
 		height: e.height,
 		ev: n,
-		histogram: ae(n),
+		histogram: se(n),
 		signature: t
 	};
 }
-var W = (e) => e.previewParamBag ?? e.paramBag, ot = (e) => JSON.stringify(Ye(L(e)));
-function st(e) {
+var H = (e) => e.previewParamBag ?? e.paramBag, st = (e) => JSON.stringify(Xe(F(e)));
+function ct(e) {
 	return JSON.stringify(e, (e, t) => typeof t == "object" && t && !Array.isArray(t) ? Object.fromEntries(Object.entries(t).sort(([e], [t]) => e < t ? -1 : +(e > t))) : t);
 }
-var ct = /* @__PURE__ */ new WeakMap();
-function lt(e) {
-	let t = ct.get(e);
-	return t === void 0 && (t = st(e), ct.set(e, t)), t;
+var lt = /* @__PURE__ */ new WeakMap();
+function ut(e) {
+	let t = lt.get(e);
+	return t === void 0 && (t = ct(e), lt.set(e, t)), t;
 }
-var ut = `${Me}.`;
-function G(e) {
-	let t = W(e), n = {};
-	for (let [e, r] of Object.entries(t)) !e.startsWith(ut) && e !== Re && (n[e] = r);
+var dt = `${k}.`;
+function U(e) {
+	let t = H(e), n = {};
+	for (let [e, r] of Object.entries(t)) !e.startsWith(dt) && e !== ze && (n[e] = r);
 	return JSON.stringify([
 		e.photoId,
-		lt(e.previewParams ?? e.params),
-		st(n),
-		ot(t)
+		ut(e.previewParams ?? e.params),
+		ct(n),
+		st(t)
 	]);
 }
-function dt(e, t) {
-	let n = W(e), r = W(t);
-	return n !== r && ot(n) !== ot(r);
+function ft(e, t) {
+	let n = H(e), r = H(t);
+	return n !== r && st(n) !== st(r);
 }
-var ft = (e) => e instanceof Error ? e.message : String(e);
-function pt(e) {
+var pt = (e) => e instanceof Error ? e.message : String(e);
+function mt(e) {
 	let t = !1, n = null, r = null, i = (e, t) => {
 		n !== e && (n = e, console.warn(`[tone-equalizer] ${t}`));
 	}, a = (e, t) => {
 		r !== e && (r = e, console.debug(`[tone-equalizer] ${t}`));
-	}, o = Qe(async () => {
+	}, o = $e(async () => {
 		let r = e.develop.getState(), o = r.photoId;
 		if (!o) return;
-		let s = G(r), c = null, l = null, u = null;
+		let s = U(r), c = null, l = null, u = null;
 		try {
-			c = await e.render(o, r.previewParams ?? r.params, nt(W(r))), c || (u = `no exposure reading yet for photo ${o}: the host returned no frame (expected while a RAW is still decoding)`);
+			c = await e.render(o, r.previewParams ?? r.params, rt(H(r))), c || (u = `no exposure reading yet for photo ${o}: the host returned no frame (expected while a RAW is still decoding)`);
 		} catch (e) {
-			c = null, l = `no exposure reading for photo ${o}: the render threw: ${ft(e)}`;
+			c = null, l = `no exposure reading for photo ${o}: the render threw: ${pt(e)}`;
 		}
 		let d = !t && e.develop.getState().photoId === o, f = null;
 		try {
 			let t = c && d ? e.readback(c) : null;
-			f = t ? at(t, s) : null, c && d && !t && (l = `no exposure reading for photo ${o}: the frame read back blank`);
+			f = t ? ot(t, s) : null, c && d && !t && (l = `no exposure reading for photo ${o}: the frame read back blank`);
 		} catch (e) {
-			f = null, l = `no exposure reading for photo ${o}: reading the frame back threw: ${ft(e)}`;
+			f = null, l = `no exposure reading for photo ${o}: reading the frame back threw: ${pt(e)}`;
 		} finally {
 			c?.close();
 		}
@@ -727,49 +722,49 @@ function pt(e) {
 			i.photoId && e.publish(null);
 			return;
 		}
-		t.photoId !== i.photoId && (n = null, r = null, e.publish(null)), (t.photoId !== i.photoId || t.histogram !== i.histogram || dt(i, t)) && o.request();
+		t.photoId !== i.photoId && (n = null, r = null, e.publish(null)), (t.photoId !== i.photoId || t.histogram !== i.histogram || ft(i, t)) && o.request();
 	});
 	return o.request(), () => {
 		t = !0, o.stop(), s(), e.publish(null);
 	};
 }
-function mt() {
-	let e = B();
-	return pt({
+function ht() {
+	let e = R();
+	return mt({
 		develop: e.stores.useDevelopStore,
 		render: (t, n, r) => e.develop.renderPhotoFrame(t, n, r, { lossless: !0 }),
-		readback: it,
-		publish: (e) => H().getState().setProbe(e)
+		readback: at,
+		publish: (e) => B().getState().setProbe(e)
 	});
 }
-var ht = "Tone Equalizer scroll", gt = "tone-equalizer-hatch", _t = 10, vt = 6;
-function yt(e) {
-	let t = B().react.useMemo(() => R(L(e.paramBag)), [e.paramBag]), { x: n, y: r } = e.cursor.local, i = e.cursor.ev, a = i === null ? 0 : 2 ** i, o = Ce(i, t), s = a * 2 ** o, c = xe(s), l = (e, t) => V("line", {
+var gt = "Tone Equalizer scroll", _t = "tone-equalizer-hatch", vt = 10, yt = 6;
+function bt(e) {
+	let t = R().react.useMemo(() => I(F(e.paramBag)), [e.paramBag]), { x: n, y: r } = e.cursor.local, i = e.cursor.ev, a = i === null ? 0 : 2 ** i, o = Te(i, t), s = a * 2 ** o, c = Ce(s), l = (e, t) => z("line", {
 		key: t,
 		...e,
 		style: {
 			stroke: c,
-			strokeWidth: Te
+			strokeWidth: De
 		}
 	}), u = (e, t, i) => [
-		V("circle", {
+		z("circle", {
 			key: i,
 			cx: n,
 			cy: r,
 			r: e,
 			style: {
-				fill: be(t),
-				fillOpacity: Ee
+				fill: Se(t),
+				fillOpacity: Oe
 			}
 		}),
-		t > 1 ? V("circle", {
+		t > 1 ? z("circle", {
 			key: `${i}-hatch`,
 			cx: n,
 			cy: r,
 			r: e,
-			style: { fill: `url(#${gt})` }
+			style: { fill: `url(#${_t})` }
 		}) : null,
-		V("circle", {
+		z("circle", {
 			key: `${i}-outline`,
 			cx: n,
 			cy: r,
@@ -780,8 +775,8 @@ function yt(e) {
 				strokeWidth: 1
 			}
 		})
-	], d = ve(i), f = ke(n, r, vt * d.length, _t);
-	return V("svg", { style: {
+	], d = be(i), f = je(n, r, yt * d.length, vt);
+	return z("svg", { style: {
 		position: "absolute",
 		left: 0,
 		top: 0,
@@ -789,13 +784,13 @@ function yt(e) {
 		height: "100%",
 		overflow: "visible",
 		pointerEvents: "none"
-	} }, V("defs", null, V("pattern", {
-		id: gt,
+	} }, z("defs", null, z("pattern", {
+		id: _t,
 		width: 4,
 		height: 4,
 		patternUnits: "userSpaceOnUse",
 		patternTransform: "rotate(45)"
-	}, V("line", {
+	}, z("line", {
 		x1: 0,
 		y1: 0,
 		x2: 0,
@@ -804,33 +799,33 @@ function yt(e) {
 			stroke: c,
 			strokeWidth: 1
 		}
-	}))), V("path", {
-		d: Ae(n, r, 32, Se(o)),
+	}))), z("path", {
+		d: Me(n, r, 32, we(o)),
 		style: {
 			fill: "none",
 			stroke: c,
 			strokeWidth: 8
 		}
-	}), ...Oe(n, r).map(l), ...u(16, a, "before"), ...u(8, s, "after"), V("rect", {
+	}), ...Ae(n, r).map(l), ...u(16, a, "before"), ...u(8, s, "after"), z("rect", {
 		x: f.x,
 		y: f.y,
 		width: f.width,
 		height: f.height,
-		style: { fill: `rgba(0, 0, 0, ${De})` }
-	}), V("text", {
+		style: { fill: `rgba(0, 0, 0, ${ke})` }
+	}), z("text", {
 		x: f.textX,
 		y: f.textY,
 		style: {
 			fill: "rgb(255, 255, 255)",
-			fontSize: _t,
+			fontSize: vt,
 			fontFamily: "sans-serif",
 			dominantBaseline: "central"
 		}
 	}, d));
 }
-function bt(e) {
-	let { useEffect: t, useRef: n, useState: r } = B().react, i = H()((e) => e.adjusting), a = H()((e) => e.cursor), o = B().stores.useDevelopStore, s = o((e) => e.paramBag), c = B().develop.useDevelopOverlay(), l = n(null), [u] = r(_e), d = n(null), f = n(!1), m = () => {
-		d.current = null, u.reset(), f.current && (f.current = !1, o.getState().commitEdit(ht));
+function xt(e) {
+	let { useEffect: t, useRef: n, useState: r } = R().react, i = B()((e) => e.adjusting), a = B()((e) => e.cursor), o = R().stores.useDevelopStore, s = o((e) => e.paramBag), c = R().develop.useDevelopOverlay(), l = n(null), [u] = r(ye), d = n(null), f = n(!1), m = () => {
+		d.current = null, u.reset(), f.current && (f.current = !1, o.getState().commitEdit(gt));
 	}, h = () => {
 		d.current !== null && clearTimeout(d.current), d.current = setTimeout(m, 400);
 	}, g = () => {
@@ -838,8 +833,8 @@ function bt(e) {
 	};
 	t(() => g, []);
 	let _ = (e, t) => {
-		let n = L(o.getState().paramBag), r = ne(n.bands, p(n.curveSmoothing), e, t);
-		return H().getState().setUnstable(r === null), r ? (o.getState().setDynParams(z({
+		let n = F(o.getState().paramBag), r = ae(n.bands, p(n.curveSmoothing), e, t);
+		return B().getState().setUnstable(r === null), r ? (o.getState().setDynParams(L({
 			...n,
 			bands: r
 		})), f.current = !0, !0) : !1;
@@ -849,50 +844,50 @@ function bt(e) {
 		if (!e || !i) return;
 		let t = (e) => {
 			if (e.ctrlKey || e.metaKey) return;
-			let t = H().getState().cursor;
+			let t = B().getState().cursor;
 			if (!t || t.ev === null || e.deltaX === 0 && e.deltaY === 0) return;
 			e.preventDefault(), e.stopPropagation(), h();
-			let n = u.push(e), r = Math.sign(n) * pe(e);
+			let n = u.push(e), r = Math.sign(n) * he(e);
 			for (let e = 0; e < Math.abs(n) && _(t.ev, r); e++);
 		};
 		return e.addEventListener("wheel", t, { passive: !1 }), () => e.removeEventListener("wheel", t);
-	}, [i]), i ? V("div", {
+	}, [i]), i ? z("div", {
 		ref: l,
 		"data-testid": "te-adjust",
 		style: {
 			position: "absolute",
 			inset: 0,
-			cursor: a ? "none" : B().cursors.resolve("crosshair")
+			cursor: a ? "none" : R().cursors.resolve("crosshair")
 		},
 		onPointerMove: (e) => {
-			let t = B().develop.framePoint(e.currentTarget, e.clientX, e.clientY), n = c.imageRect, r = je(t, n);
+			let t = R().develop.framePoint(e.currentTarget, e.clientX, e.clientY), n = c.imageRect, r = Ne(t, n);
 			if (n && !r) {
-				H().getState().setCursor(null);
+				B().getState().setCursor(null);
 				return;
 			}
-			let i = H().getState().probe, a = r && i ? ue(i.ev, i.width, i.height, Math.min(i.width - 1, Math.floor(r.x * i.width)), Math.min(i.height - 1, Math.floor(r.y * i.height))) : null;
-			H().getState().setCursor({
+			let i = B().getState().probe, a = r && i ? fe(i.ev, i.width, i.height, Math.min(i.width - 1, Math.floor(r.x * i.width)), Math.min(i.height - 1, Math.floor(r.y * i.height))) : null;
+			B().getState().setCursor({
 				ev: a,
 				local: t
 			});
 		},
-		onPointerLeave: () => H().getState().setCursor(null)
-	}, a ? V(yt, {
+		onPointerLeave: () => B().getState().setCursor(null)
+	}, a ? z(bt, {
 		cursor: a,
 		paramBag: s
 	}) : null) : null;
 }
-function xt() {
-	let { useEffect: e, useRef: t, useState: n } = B().react, r = H()((e) => e.showMask), i = B().develop.useDevelopOverlay(), a = B().stores.useDevelopStore, o = a((e) => r ? G(e) : ""), s = t(null), c = t(null), l = t(i.nonce), u = t(null), [d, f] = n(null);
+function St() {
+	let { useEffect: e, useRef: t, useState: n } = R().react, r = B()((e) => e.showMask), i = R().develop.useDevelopOverlay(), a = R().stores.useDevelopStore, o = a((e) => r ? U(e) : ""), s = t(null), c = t(null), l = t(i.nonce), u = t(null), [d, f] = n(null);
 	l.current = i.nonce, e(() => {
 		if (!r) {
 			u.current?.close(), u.current = null, f(null);
 			return;
 		}
-		let e = !0, t = Qe(async () => {
-			let t = l.current, n = a.getState(), r = await B().develop.captureFrame(n.previewParams ?? n.params, {
+		let e = !0, t = $e(async () => {
+			let t = l.current, n = a.getState(), r = await R().develop.captureFrame(n.previewParams ?? n.params, {
 				asShown: !0,
-				paramBag: rt(W(n))
+				paramBag: it(H(n))
 			});
 			if (!e) {
 				r.close();
@@ -915,7 +910,7 @@ function xt() {
 	return e(() => {
 		let e = s.current;
 		e && d && p && (e.width = d.bitmap.width, e.height = d.bitmap.height, e.getContext("2d")?.drawImage(d.bitmap, 0, 0));
-	}, [d, p]), !p || !i.rect ? null : V("canvas", {
+	}, [d, p]), !p || !i.rect ? null : z("canvas", {
 		ref: s,
 		"data-testid": "te-mask",
 		style: {
@@ -928,255 +923,148 @@ function xt() {
 		}
 	});
 }
-function St() {
-	let { useEffect: e } = B().react, t = H()((e) => e.adjusting), n = B().develop.useCanvasToolHeld();
+function Ct() {
+	let { useEffect: e } = R().react, t = B()((e) => e.adjusting), n = R().develop.useCanvasToolHeld();
 	return e(() => {
-		t && !n && H().getState().setAdjusting(!1);
+		t && !n && B().getState().setAdjusting(!1);
 	}, [t, n]), null;
 }
-var Ct = {
-	overlay: bt,
+var wt = {
+	overlay: xt,
 	zoomable: !0,
-	onEscape: () => H().getState().setAdjusting(!1)
+	onEscape: () => B().getState().setAdjusting(!1)
 };
-function wt() {
-	return H().subscribe((e, t) => {
-		e.adjusting !== t.adjusting && B().develop.setCanvasTool(e.adjusting ? Ct : null);
+function Tt() {
+	return B().subscribe((e, t) => {
+		e.adjusting !== t.adjusting && R().develop.setCanvasTool(e.adjusting ? wt : null);
 	});
 }
-function Tt() {
-	return V("div", { style: {
+function Et() {
+	return z("div", { style: {
 		position: "absolute",
 		inset: 0,
 		pointerEvents: "none"
-	} }, V(xt, null), V(St, null));
+	} }, z(St, null), z(Ct, null));
 }
-function Et(e) {
-	return {
-		left: Math.max(6, Math.ceil(.65 * e) + 2),
-		right: 6 + Math.ceil(1.3 * e) + 2,
-		top: Math.ceil(e) + 5,
-		bottom: 6
-	};
-}
-var Dt = 8;
-function Ot(e) {
-	return Math.round(Math.min(Math.max(.75 * e, 160), 280));
-}
-function kt(e, t, n = 9) {
-	let r = Et(n);
-	return {
-		x: r.left,
-		y: r.top,
-		w: Math.max(1, e - r.left - r.right),
-		h: Math.max(1, t - r.top - r.bottom)
-	};
-}
-function At(e, t) {
-	return t.x + (e - -8) / Dt * t.w;
-}
-function jt(e, t) {
-	return -8 + (e - t.x) / t.w * Dt;
-}
-function K(e, t) {
-	return t.y + (.5 - e / 4) * t.h;
-}
-function Mt(e, t, n) {
-	return {
-		x0: jt(e.x, n),
-		offset: (e.y - t.y) / n.h * 4
-	};
-}
-function Nt(t, n) {
-	let r = n.w / (e.length - 1), i = Math.round((t - n.x) / r) + 0;
-	return i < 0 || i >= e.length ? null : Math.abs(t - (n.x + i * r)) <= .45 * r ? i : null;
-}
-function Pt(t) {
+//#endregion
+//#region src/graph-model.ts
+var Dt = 8, Ot = e.map((e) => (e - -8) / Dt), W = (e) => e === 0 ? "+0 EV" : `−${-e} EV`, kt = (t, n) => e.flatMap((e, r) => t[r] === n[r] ? [] : [`${W(e)} ${At(n[r])}`]).join(" · "), At = (e) => `${e > 0 ? "+" : e < 0 ? "−" : ""}${Math.abs(e).toFixed(2)} EV`;
+function jt(t) {
 	let n = Math.round(t - -8) + 0;
 	return n < 0 || n >= e.length ? null : Math.abs(t - e[n]) <= .45 ? n : null;
 }
-function Ft(e, t) {
-	return e / Math.SQRT2 / Dt * t.w;
+function Mt(e) {
+	return e / Math.SQRT2 / Dt;
 }
-function It(e, t) {
-	return Array.from(e.bins, (n) => n / e.max * .96 * t.h);
+function Nt(e, t) {
+	return Array.from(e.bins, (n) => n / e.max * .96 * t);
 }
-function Lt(e) {
+function Pt(e) {
 	return {
 		highlights: e.last > -.1,
 		shadows: e.first < -7.9
 	};
 }
-function Rt(e) {
+function Ft(e) {
 	let t = ["Drag to shape the curve; double-click to reset it"];
 	return e?.highlights && t.push("Top-right mark: the brightest 5 % of the mask reaches 0 EV, past the last band; lower Mask exposure or Mask contrast to bring it in"), e?.shadows && t.push("Top-left mark: the darkest 5 % of the mask reaches −8 EV, past the first band; raise Mask exposure or lower Mask contrast to bring it in"), t.join("\n");
 }
-function zt(e, t) {
+function It(e) {
 	return {
-		x: At(Math.min(Math.max(e, -8), 0), t),
+		position: (Math.min(Math.max(e, -8), 0) - -8) / Dt,
 		outside: e < -8 || e > 0
 	};
 }
 //#endregion
 //#region src/Graph.ts
-function Bt(e, t) {
-	let n = Number.parseFloat(e);
-	return {
-		px: Number.isFinite(n) && n > 0 ? n : 9,
-		family: t || "sans-serif"
-	};
-}
-var Vt = (e) => e === 0 ? "+0" : `−${-e}`, Ht = (e) => e > 0 ? `+${e}` : e < 0 ? `−${-e}` : "0";
-function Ut(e, t, n) {
-	e.beginPath(), e.moveTo(t, n - 4), e.lineTo(t + 4, n + 3), e.lineTo(t - 4, n + 3), e.closePath(), e.fill();
-}
-function Wt(t, n, r, i, a, o) {
-	let s = kt(n, r, o.px), c = (e) => a.atRest ? 0 : Math.log2(D(e, a.fit)), l = (e, n, r, i) => {
-		t.beginPath(), t.moveTo(e, n), t.lineTo(r, i), t.stroke();
-	};
-	t.clearRect(0, 0, n, r), t.font = `${o.px}px ${o.family}`, t.strokeStyle = i.faint, t.lineWidth = 1;
-	for (let e = 0; e <= 8; e++) l(s.x + e / 8 * s.w, s.y, s.x + e / 8 * s.w, s.y + s.h), l(s.x, s.y + e / 8 * s.h, s.x + s.w, s.y + e / 8 * s.h);
-	t.fillStyle = i.fg, t.textAlign = "center", t.textBaseline = "bottom";
-	for (let n of e) t.fillText(Vt(n), At(n, s), s.y - 2);
-	t.textAlign = "left";
-	for (let e of [
+var Lt = 8, Rt = [M.band.min, M.band.max], zt = e.map(W), Bt = {
+	x: e.map((e, t) => ({
+		at: Ot[t],
+		label: e === 0 ? "+0" : `−${-e}`
+	})),
+	y: [
 		2,
 		1,
 		0,
 		-1,
 		-2
-	]) t.textBaseline = e === 2 ? "top" : "middle", t.fillText(Ht(e), s.x + s.w + 6, e === 2 ? s.y + 1 : K(e, s));
-	if (a.histogram) {
-		let e = It(a.histogram, s), n = s.y + s.h;
-		t.fillStyle = i.fill, t.globalAlpha = .16, t.beginPath(), t.moveTo(s.x, n), e.forEach((r, i) => t.lineTo(s.x + i / (e.length - 1) * s.w, n - r)), t.lineTo(s.x + s.w, n), t.closePath(), t.fill(), t.globalAlpha = 1;
-		let r = Lt(a.histogram);
-		t.fillStyle = i.warn, r.highlights && Ut(t, s.x + s.w - 8, s.y + 8), r.shadows && Ut(t, s.x + 8, s.y + 8);
+	].map((e) => ({
+		at: e,
+		label: e > 0 ? `+${e}` : e < 0 ? `−${-e}` : "0"
+	}))
+}, Vt = .16;
+function Ht(e, t, n) {
+	e.beginPath(), e.moveTo(t, n - 4), e.lineTo(t + 4, n + 3), e.lineTo(t - 4, n + 3), e.closePath(), e.fill();
+}
+function Ut(e, t, n, r) {
+	let i = Nt(n, t.height), a = t.top + t.height;
+	e.fillStyle = r.fill, e.globalAlpha = Vt, e.beginPath(), e.moveTo(t.left, a), i.forEach((n, r) => e.lineTo(t.left + r / (i.length - 1) * t.width, a - n)), e.lineTo(t.left + t.width, a), e.closePath(), e.fill(), e.globalAlpha = 1;
+}
+function Wt(e, t, n, r, i) {
+	if (n) {
+		let r = Pt(n);
+		e.fillStyle = i.warn, r.highlights && Ht(e, t.left + t.width - 8, t.top + 8), r.shadows && Ht(e, t.left + 8, t.top + 8);
 	}
-	t.strokeStyle = i.fg, t.globalAlpha = .5, l(s.x, K(0, s), s.x + s.w, K(0, s)), t.globalAlpha = 1;
-	let u = a.atRest ? /* @__PURE__ */ new Float64Array(256) : re(a.fit);
-	t.strokeStyle = a.unstable || !a.fit.valid ? i.warn : i.fg, t.lineWidth = 1.5, t.beginPath(), u.forEach((e, n) => {
-		let r = s.x + n / (u.length - 1) * s.w;
-		n === 0 ? t.moveTo(r, K(e, s)) : t.lineTo(r, K(e, s));
-	}), t.stroke();
-	let d = a.hoverNode ?? (a.cursorEv === null ? null : Pt(a.cursorEv));
-	if (t.fillStyle = i.fg, t.strokeStyle = i.fg, e.forEach((e, n) => {
-		let r = At(e, s), i = K(c(e), s);
-		t.lineWidth = 6, t.globalAlpha = .3, l(r, K(0, s), r, i), t.globalAlpha = 1, t.lineWidth = 1.5, t.beginPath(), t.arc(r, i, 4, 0, 2 * Math.PI), n === d ? t.fill() : t.stroke();
-	}), a.mouseX !== null) {
-		let e = jt(a.mouseX, s);
-		t.lineWidth = 1, t.beginPath(), t.arc(a.mouseX, K(c(e), s), Ft(a.fit.sigma, s), 0, 2 * Math.PI), t.stroke();
-	}
-	if (a.cursorEv !== null) {
-		let e = zt(a.cursorEv, s);
-		t.strokeStyle = e.outside ? i.warn : i.fg, t.lineWidth = e.outside ? 3 : 1, l(e.x, s.y, e.x, s.y + s.h);
-	}
+	if (r === null) return;
+	let a = It(r), o = t.x(a.position);
+	e.strokeStyle = a.outside ? i.warn : i.fg, e.lineWidth = a.outside ? 3 : 1, e.beginPath(), e.moveTo(o, t.top), e.lineTo(o, t.top + t.height), e.stroke();
 }
 function Gt() {
-	let { useEffect: e, useLayoutEffect: t, useRef: n, useState: r } = B().react, i = B().develop.useParamScope(), a = i.maskId !== null, o = i.getParams(), s = H()((e) => a ? null : e.probe?.histogram ?? null), c = H()((e) => a ? null : e.cursor?.ev ?? null), l = H()((e) => e.unstable) && !a, u = (e) => {
-		a || H().getState().setUnstable(e);
-	}, [d, m] = r(240), [h, g] = r(null), [_, ee] = r(null), v = B().ui.useResolvedTokens(), y = n(null), b = n(null), x = n(null), S = Ot(d), C = Bt(v.text2xs, v.fontFamily);
-	e(() => {
-		let e = y.current;
-		if (!e || typeof ResizeObserver > "u") return;
-		let t = new ResizeObserver((e) => {
-			let t = Math.round(e[0].contentRect.width);
-			t > 40 && m(t);
-		});
-		return t.observe(e), () => t.disconnect();
-	}, []), t(() => {
-		let e = b.current;
-		if (!e) return;
-		let t = window.devicePixelRatio || 1, n = Math.round(d * t), r = Math.round(S * t);
-		e.width !== n && (e.width = n), e.height !== r && (e.height = r);
-		let i = e.getContext("2d");
-		if (!i) return;
-		i.setTransform(t, 0, 0, t, 0, 0);
-		let a = {
-			fg: v.textPrimary,
-			faint: v.borderSubtle,
-			fill: v.textMuted,
-			warn: v.warning
-		}, u = L(o);
-		Wt(i, d, S, a, {
-			fit: R(u),
-			atRest: u.bands.every((e) => e === 0),
-			histogram: s,
-			hoverNode: h,
-			mouseX: _,
-			cursorEv: c,
-			unstable: l
-		}, C);
-	}, [
-		o,
-		s,
-		c,
-		l,
-		h,
-		_,
-		d,
-		S,
-		v
-	]);
-	let w = (e) => B().develop.framePoint(e.currentTarget, e.clientX, e.clientY), T = (e) => {
-		e.button === 0 && (e.currentTarget.setPointerCapture?.(e.pointerId), x.current = {
-			...w(e),
-			moved: !1
-		});
-	}, E = (e) => {
-		let t = w(e), n = kt(d, S, C.px);
-		ee(t.x), g(Nt(t.x, n));
-		let r = x.current;
-		if (!r) return;
-		let a = Mt(r, t, n), o = L(i.getParams()), s = ne(o.bands, p(o.curveSmoothing), a.x0, a.offset);
-		s && i.setParams(z({
-			...o,
-			bands: s
-		})), u(s === null), x.current = {
-			x: t.x,
-			y: t.y,
-			moved: r.moved || s !== null
-		};
-	}, D = () => {
-		let e = x.current;
-		x.current = null, e?.moved && i.commit("Tone Equalizer curve");
+	let { BandCurveEditor: e } = R().components, t = R().develop.useParamScope(), n = t.maskId !== null, r = B()((e) => n ? null : e.probe?.histogram ?? null), i = B()((e) => n ? null : e.cursor?.ev ?? null), a = B()((e) => e.unstable) && !n, o = (e) => {
+		n || B().getState().setUnstable(e);
+	}, s = R().ui.useResolvedTokens(), c = {
+		fg: s.textPrimary,
+		fill: s.textMuted,
+		warn: s.warning
+	}, l = F(t.getParams()), u = I(l), d = l.bands.every((e) => e === 0), m = {
+		values: l.bands,
+		label: "Exposure correction",
+		color: a || !u.valid ? c.warn : void 0,
+		baseline: 0,
+		evaluate: (e) => d ? 0 : Math.log2(w(-8 + e * Lt, u))
+	}, h = R().react.useRef(null), g = (e) => {
+		let n = F(t.getParams());
+		h.current ??= n.bands, t.setParams(L({
+			...n,
+			bands: e
+		}));
+	}, _ = (e) => {
+		let n = kt(h.current ?? l.bands, F(t.getParams()).bands);
+		h.current = null, t.commit(e, { detail: n });
 	};
-	return V("div", {
-		ref: y,
-		style: { width: "100%" }
-	}, V("canvas", {
-		ref: b,
-		role: "img",
-		"aria-label": "Tone equalizer curve",
-		title: Rt(s && Lt(s)),
-		style: {
-			width: "100%",
-			height: S,
-			display: "block",
-			borderRadius: 3,
-			background: B().ui.tokens.surface0,
-			touchAction: "none",
-			cursor: B().cursors.resolve("crosshair")
+	return z(e, {
+		label: "Tone equalizer curve",
+		positions: Ot,
+		curves: [m],
+		range: Rt,
+		pull: {
+			kind: "step",
+			step: (e, n, r) => {
+				let i = F(t.getParams()), a = ae(i.bands, p(i.curveSmoothing), -8 + n * Lt, r);
+				return o(a === null), a;
+			}
 		},
-		onPointerDown: T,
-		onPointerMove: E,
-		onPointerUp: D,
-		onLostPointerCapture: D,
-		onPointerLeave: () => {
-			ee(null), g(null);
-		},
-		onDoubleClick: () => {
-			i.setParams(z({
-				...L(i.getParams()),
-				bands: f.bands
-			})), u(!1), i.commit("Tone Equalizer reset curve");
+		radius: Mt(u.sigma),
+		bandLabels: zt,
+		formatValue: At,
+		readout: !0,
+		ticks: Bt,
+		highlight: i === null ? void 0 : jt(i) ?? void 0,
+		title: Ft(r && Pt(r)),
+		paintBackground: r ? (e, t) => Ut(e, t, r, c) : void 0,
+		paintOverlay: (e, t) => Wt(e, t, r, i, c),
+		onChange: (e) => g(e),
+		onCommit: () => _("Tone Equalizer curve"),
+		onReset: () => {
+			g(f.bands), o(!1), _("Tone Equalizer reset curve");
 		}
-	}));
+	});
 }
 //#endregion
 //#region src/presets.ts
-var q = Math.fround;
+var G = Math.fround;
 function Kt(e) {
-	let t = q(e), n = q(q(5 / 3) * t);
+	let t = G(e), n = G(G(5 / 3) * t);
 	return [
 		t,
 		n,
@@ -1190,7 +1078,7 @@ function Kt(e) {
 	];
 }
 function qt(e) {
-	let t = q(e), n = (e) => q(q(e / 9) * t);
+	let t = G(e), n = (e) => G(G(e / 9) * t);
 	return [
 		-n(15),
 		-n(14),
@@ -1213,13 +1101,13 @@ var Jt = [
 	.6,
 	.15,
 	0
-], J = (e, t) => ({
+], K = (e, t) => ({
 	name: e,
 	params: {
 		...f,
 		...t
 	}
-}), Y = (e, t, n, r, i) => ({
+}), q = (e, t, n, r, i) => ({
 	details: e,
 	estimator: "norm2",
 	exposureBoost: -1.57,
@@ -1236,32 +1124,32 @@ var Jt = [
 	iterations: 1,
 	bands: qt(e)
 }), Xt = [
-	J("Simple tone curve", {
+	K("Simple tone curve", {
 		details: "none",
 		estimator: "power",
 		exposureBoost: -.5
 	}),
-	J("Mask blending | all purposes", {
+	K("Mask blending | all purposes", {
 		details: "eigf",
 		estimator: "norm2"
 	}),
-	J("Mask blending | people with backlight", {
+	K("Mask blending | people with backlight", {
 		details: "eigf",
 		estimator: "norm2",
 		blending: 1,
 		feathering: 10,
 		iterations: 3
 	}),
-	J("Compress shadows/highlights | EIGF | strong", Y("eigf", 2, 20, 5, .65)),
-	J("Compress shadows/highlights | GF | strong", Y("guided", 2, 500, 5, .65)),
-	J("Compress shadows/highlights | EIGF | medium", Y("eigf", 3, 7, 3, .45)),
-	J("Compress shadows/highlights | GF | medium", Y("guided", 3, 500, 3, .45)),
-	J("Compress shadows/highlights | EIGF | soft", Y("eigf", 5, 1, 1, .25)),
-	J("Compress shadows/highlights | GF | soft", Y("guided", 5, 500, 1, .25)),
-	J("Contrast tone curve | soft", Yt(.25)),
-	J("Contrast tone curve | medium", Yt(.45)),
-	J("Contrast tone curve | strong", Yt(.65)),
-	J("Relight: fill-in", {
+	K("Compress shadows/highlights | EIGF | strong", q("eigf", 2, 20, 5, .65)),
+	K("Compress shadows/highlights | GF | strong", q("guided", 2, 500, 5, .65)),
+	K("Compress shadows/highlights | EIGF | medium", q("eigf", 3, 7, 3, .45)),
+	K("Compress shadows/highlights | GF | medium", q("guided", 3, 500, 3, .45)),
+	K("Compress shadows/highlights | EIGF | soft", q("eigf", 5, 1, 1, .25)),
+	K("Compress shadows/highlights | GF | soft", q("guided", 5, 500, 1, .25)),
+	K("Contrast tone curve | soft", Yt(.25)),
+	K("Contrast tone curve | medium", Yt(.45)),
+	K("Contrast tone curve | strong", Yt(.65)),
+	K("Relight: fill-in", {
 		details: "eigf",
 		estimator: "norm2",
 		exposureBoost: -.5,
@@ -1280,25 +1168,25 @@ var Jt = [
 		value: "masking",
 		label: "Masking"
 	}
-], Qt = (e) => e === 0 ? "+0 EV" : `−${-e} EV`, $t = e.map((e, t) => ({
-	label: Qt(e),
-	min: P.band.min,
-	max: P.band.max,
-	hardMin: P.band.min,
-	hardMax: P.band.max,
+], Qt = e.map((e, t) => ({
+	label: W(e),
+	min: M.band.min,
+	max: M.band.max,
+	hardMin: M.band.min,
+	hardMax: M.band.max,
 	step: .01,
 	read: (e) => e.bands[t],
 	write: (e, n) => ({
 		...e,
 		bands: e.bands.map((e, r) => r === t ? n : e)
 	}),
-	commitLabel: Qt(e)
-})), en = {
+	commitLabel: W(e)
+})), $t = {
 	label: "Curve smoothing",
 	min: -1,
 	max: 1,
-	hardMin: P.smoothing.min,
-	hardMax: P.smoothing.max,
+	hardMin: M.smoothing.min,
+	hardMax: M.smoothing.max,
 	step: .01,
 	read: (e) => e.curveSmoothing,
 	write: (e, t) => ({
@@ -1306,12 +1194,12 @@ var Jt = [
 		curveSmoothing: t
 	}),
 	commitLabel: "curve smoothing"
-}, tn = {
+}, en = {
 	label: "Mask exposure",
 	min: -4,
 	max: 4,
-	hardMin: P.boost.min,
-	hardMax: P.boost.max,
+	hardMin: M.boost.min,
+	hardMax: M.boost.max,
 	step: .01,
 	read: (e) => e.exposureBoost,
 	write: (e, t) => ({
@@ -1320,12 +1208,12 @@ var Jt = [
 	}),
 	commitLabel: "mask exposure",
 	tooltip: "Mask exposure compensation"
-}, nn = {
+}, tn = {
 	label: "Mask contrast",
 	min: -2,
 	max: 2,
-	hardMin: P.boost.min,
-	hardMax: P.boost.max,
+	hardMin: M.boost.min,
+	hardMax: M.boost.max,
 	step: .01,
 	read: (e) => e.contrastBoost,
 	write: (e, t) => ({
@@ -1334,12 +1222,12 @@ var Jt = [
 	}),
 	commitLabel: "mask contrast",
 	tooltip: "Mask contrast compensation"
-}, rn = {
+}, nn = {
 	label: "Filter diffusion",
 	min: 1,
 	max: 5,
-	hardMin: P.iterations.min,
-	hardMax: P.iterations.max,
+	hardMin: M.iterations.min,
+	hardMax: M.iterations.max,
 	step: 1,
 	read: (e) => e.iterations,
 	write: (e, t) => ({
@@ -1347,12 +1235,12 @@ var Jt = [
 		iterations: Math.round(t)
 	}),
 	commitLabel: "filter diffusion"
-}, an = {
+}, rn = {
 	label: "Smoothing diameter",
 	min: 1,
 	max: 45,
-	hardMin: P.blending.min,
-	hardMax: P.blending.max,
+	hardMin: M.blending.min,
+	hardMax: M.blending.max,
 	step: .1,
 	read: (e) => e.blending,
 	write: (e, t) => ({
@@ -1360,12 +1248,12 @@ var Jt = [
 		blending: t
 	}),
 	commitLabel: "smoothing diameter"
-}, on = {
+}, an = {
 	label: "Feathering",
 	min: .1,
 	max: 50,
-	hardMin: P.feathering.min,
-	hardMax: P.feathering.max,
+	hardMin: M.feathering.min,
+	hardMax: M.feathering.max,
 	step: .01,
 	read: (e) => e.feathering,
 	write: (e, t) => ({
@@ -1375,17 +1263,17 @@ var Jt = [
 	commitLabel: "feathering",
 	tooltip: "Edges refinement/feathering"
 };
-function sn(e, t) {
+function on(e, t) {
 	return {
 		min: Math.max(e.hardMin, Math.min(e.min, t)),
 		max: Math.min(e.hardMax, Math.max(e.max, t))
 	};
 }
-var cn = (e) => (String(e).split(".")[1] ?? "").length;
-function ln(e, t) {
-	return Number(t.toFixed(cn(e.step)));
+var sn = (e) => (String(e).split(".")[1] ?? "").length;
+function cn(e, t) {
+	return Number(t.toFixed(sn(e.step)));
 }
-var un = [
+var ln = [
 	{
 		value: "mean",
 		label: "RGB average"
@@ -1414,7 +1302,7 @@ var un = [
 		value: "geomean",
 		label: "RGB geometric mean"
 	}
-], dn = [
+], un = [
 	{
 		value: "none",
 		label: "No"
@@ -1436,43 +1324,43 @@ var un = [
 		label: "EIGF"
 	}
 ];
-function fn(e) {
+function dn(e) {
 	return {
 		filter: e !== "none",
 		contrast: e === "eigf" || e === "guided"
 	};
 }
-var pn = "The interpolation is unstable, decrease the curve smoothing", mn = "Scroll over the image to change the tone there: Shift for 1 EV steps, Alt for 0.1 EV. Esc stops.", hn = (e) => Number.isFinite(e) ? e : null;
-function gn(e, t) {
+var fn = "The interpolation is unstable, decrease the curve smoothing", pn = "Scroll over the image to change the tone there: Shift for 1 EV steps, Alt for 0.1 EV. Esc stops.", mn = (e) => Number.isFinite(e) ? e : null;
+function hn(e, t) {
 	return e && e.signature === t ? e.histogram : null;
 }
-function _n() {
-	let e = B().settings.get("tab", "simple");
+function gn() {
+	let e = R().settings.get("tab", "simple");
 	return Zt.find((t) => t.value === e)?.value ?? "simple";
 }
-function vn() {
-	let { useEffect: e, useState: t } = B().react, { Slider: n } = B().components, { Button: r, Field: i, Row: a, SegmentedControl: o, Select: s, Stack: c, Toggle: l } = B().ui, u = B().stores.useDevelopStore, d = B().develop.useParamScope(), p = d.maskId !== null, [m, h] = t(_n), g = H()((e) => e.probe), _ = u((e) => m === "advanced" && !p ? G(e) : ""), ee = H()((e) => e.showMask), v = H()((e) => e.adjusting), y = H()((e) => e.unstable) && !p, b = L(d.getParams()), x = fn(b.details), S = m === "advanced" && (y || !R(b).valid && b.bands.some((e) => e !== 0));
+function _n() {
+	let { useEffect: e, useState: t } = R().react, { Slider: n } = R().components, { Button: r, Field: i, Row: a, SegmentedControl: o, Select: s, Stack: c, Toggle: l } = R().ui, u = R().stores.useDevelopStore, d = R().develop.useParamScope(), p = d.maskId !== null, [m, h] = t(gn), g = B()((e) => e.probe), _ = u((e) => m === "advanced" && !p ? U(e) : ""), ee = B()((e) => e.showMask), te = B()((e) => e.adjusting), ne = B()((e) => e.unstable) && !p, v = F(d.getParams()), y = dn(v.details), b = m === "advanced" && (ne || !I(v).valid && v.bands.some((e) => e !== 0));
 	e(() => {
 		if (p) return;
-		let e = mt();
+		let e = ht();
 		return () => {
 			e();
-			let t = H().getState();
+			let t = B().getState();
 			t.setShowMask(!1), t.setAdjusting(!1);
 		};
 	}, [p]), e(() => {
-		if (!S) return;
-		let e = B().ui.notify({
-			message: pn,
+		if (!b) return;
+		let e = R().ui.notify({
+			message: fn,
 			tone: "warning"
 		});
 		return () => e.close();
-	}, [S]);
-	let C = () => L(d.getParams()), w = () => gn(H().getState().probe, G(u.getState())), T = (e) => {
-		p || H().getState().setUnstable(!1), d.setParams(z(e));
-	}, E = (e) => d.commit(`Tone Equalizer ${e}`), D = (e) => {
-		let t = ln(e, e.read(b)), r = sn(e, t);
-		return V(n, {
+	}, [b]);
+	let x = () => F(d.getParams()), re = () => hn(B().getState().probe, U(u.getState())), S = (e) => {
+		p || B().getState().setUnstable(!1), d.setParams(L(e));
+	}, C = (e, t) => d.commit(`Tone Equalizer ${e}`, t ? { detail: t } : void 0), w = (e) => {
+		let t = cn(e, e.read(v)), r = on(e, t);
+		return z(n, {
 			key: e.label,
 			label: e.label,
 			title: e.tooltip,
@@ -1481,13 +1369,13 @@ function vn() {
 			max: r.max,
 			step: e.step,
 			defaultValue: e.read(f),
-			onChange: (t) => T(e.write(C(), t)),
-			onCommit: () => E(e.commitLabel)
+			onChange: (t) => S(e.write(x(), t)),
+			onCommit: () => C(e.commitLabel)
 		});
-	}, te = (e, t, n, r, a) => V(i, {
+	}, ie = (e, t, n, r, a) => z(i, {
 		key: e,
 		label: e
-	}, V(s, {
+	}, z(s, {
 		value: t,
 		ariaLabel: e,
 		options: n.map((e) => ({
@@ -1496,66 +1384,66 @@ function vn() {
 		})),
 		onChange: (e) => {
 			let t = n.find((t) => t.value === e);
-			t && (T(r(t.value)), E(a));
+			t && (S(r(t.value)), C(a));
 		}
-	})), ne = (e, t, n, i, a) => V(r, {
+	})), ae = (e, t, n, i, a) => z(r, {
 		size: "sm",
 		disabled: !e,
 		"aria-label": n,
 		title: e ? n : "Wait for the preview to finish recomputing",
 		onClick: () => {
-			let e = w();
+			let e = re();
 			if (!e) return;
 			let t = a(e);
-			t && (T(t), E(i));
+			t && (S(t), C(i));
 		}
-	}, t), re = {
-		simple: () => [V(c, {
+	}, t), T = {
+		simple: () => [z(c, {
 			key: "bands",
 			gap: 2
-		}, ...$t.map(D))],
+		}, ...Qt.map(w))],
 		advanced: () => {
-			let e = gn(g, _) !== null, t = ne(e, "Auto exposure", "Auto-adjust the mask exposure", "auto mask exposure", (e) => {
-				let t = C(), n = hn(se(e.first, e.last, t.exposureBoost, t.contrastBoost));
+			let e = hn(g, _) !== null, t = ae(e, "Auto exposure", "Auto-adjust the mask exposure", "auto mask exposure", (e) => {
+				let t = x(), n = mn(le(e.first, e.last, t.exposureBoost, t.contrastBoost));
 				return n === null ? null : {
 					...t,
 					exposureBoost: n
 				};
-			}), n = ne(e, "Auto contrast", "Auto-adjust the mask contrast", "auto mask contrast", (e) => {
-				let t = C(), n = hn(ce(e.first, e.last, t));
+			}), n = ae(e, "Auto contrast", "Auto-adjust the mask contrast", "auto mask contrast", (e) => {
+				let t = x(), n = mn(ue(e.first, e.last, t));
 				return n === null ? null : {
 					...t,
 					contrastBoost: n
 				};
 			});
 			return [
-				V(Gt, { key: "graph" }),
-				V(c, {
+				z(Gt, { key: "graph" }),
+				z(c, {
 					key: "sliders",
 					gap: 2
-				}, D(en), D(tn), x.contrast ? D(nn) : null),
-				p ? null : V(a, {
+				}, w($t), w(en), y.contrast ? w(tn) : null),
+				p ? null : z(a, {
 					key: "auto",
 					gap: 6,
 					justify: "flex-end"
-				}, t, x.contrast ? n : null)
+				}, t, y.contrast ? n : null)
 			];
 		},
 		masking: () => [
-			te("Luminance estimator", b.estimator, un, (e) => ({
-				...C(),
+			ie("Luminance estimator", v.estimator, ln, (e) => ({
+				...x(),
 				estimator: e
 			}), "luminance estimator"),
-			te("Preserve details", b.details, dn, (e) => ({
-				...C(),
+			ie("Preserve details", v.details, un, (e) => ({
+				...x(),
 				details: e
 			}), "preserve details"),
-			x.filter ? V(c, {
+			y.filter ? z(c, {
 				key: "filter",
 				gap: 2
-			}, D(rn), D(an), D(on)) : null
+			}, w(nn), w(rn), w(an)) : null
 		]
-	}, O = V(s, {
+	}, E = z(s, {
 		value: "",
 		placeholder: "Preset",
 		ariaLabel: "Preset",
@@ -1565,13 +1453,13 @@ function vn() {
 		})),
 		onChange: (e) => {
 			let t = Xt.find((t) => t.name === e);
-			t && (T(t.params), E(`preset ${t.name}`));
+			t && (S(t.params), C("preset", t.name));
 		}
 	});
-	return V(c, {
+	return z(c, {
 		gap: 6,
 		style: p ? void 0 : { padding: 12 }
-	}, O, V(o, {
+	}, E, z(o, {
 		value: m,
 		size: "sm",
 		options: Zt.map((e) => ({
@@ -1580,22 +1468,22 @@ function vn() {
 		})),
 		onChange: (e) => {
 			let t = Zt.find((t) => t.value === e);
-			t && (h(t.value), B().settings.set("tab", t.value));
+			t && (h(t.value), R().settings.set("tab", t.value));
 		}
-	}), V(c, { gap: 4 }, ...re[m]()), p ? null : V(l, {
+	}), z(c, { gap: 4 }, ...T[m]()), p ? null : z(l, {
 		label: "Display exposure mask",
 		checked: ee,
-		onChange: (e) => H().getState().setShowMask(e)
-	}), p ? null : V(l, {
+		onChange: (e) => B().getState().setShowMask(e)
+	}), p ? null : z(l, {
 		label: "Adjust on image",
-		title: mn,
-		checked: v,
-		onChange: (e) => H().getState().setAdjusting(e)
+		title: pn,
+		checked: te,
+		onChange: (e) => B().getState().setAdjusting(e)
 	}));
 }
 //#endregion
 //#region src/glsl.ts
-function yn(e) {
+function vn(e) {
 	let t = e.toPrecision(10);
 	if (/e/i.test(t)) {
 		let [e, n] = t.split(/e/i);
@@ -1603,8 +1491,8 @@ function yn(e) {
 	}
 	return t.includes(".") ? t.replace(/0+$/, "").replace(/\.$/, ".0") : `${t}.0`;
 }
-var X = yn, bn = X(r), xn = `
-float teFloor(float v) { return v > ${bn} ? v : ${bn}; }
+var J = vn, yn = J(r), bn = `
+float teFloor(float v) { return v > ${yn} ? v : ${yn}; }
 float teNorm(vec3 p) {
   if (fNorm == 0) return length(p);
   if (fNorm == 1) return (p.r + p.g + p.b) / 3.0;
@@ -1628,17 +1516,17 @@ float teEigfBlend(float m, float avg, float vari) {
   float o = a * m + (1.0 - a) * avg;
   return teFloor(o);
 }
-`, Sn = `${xn}
+`, xn = `${bn}
 float teLongEdge() { return floor(max(1.0 / uTexel.x, 1.0 / uTexel.y) + 0.5); }
 float teRadius() { return trunc((fDiameter * teLongEdge() - 1.0) / 2.0); }
 vec3 teState(float m) {
-  float s = min(m, ${X(128)});
-  return vec3(s, s * s, min(m, ${X(s)}));
+  float s = min(m, ${J(128)});
+  return vec3(s, s * s, min(m, ${J(s)}));
 }
-`, Cn = (e) => X(c[e + 2]), wn = `${Sn}
-float teB3(int d) { d = d < 0 ? -d : d; return d == 0 ? ${Cn(0)} : (d == 1 ? ${Cn(1)} : ${Cn(2)}); }
+`, Sn = (e) => J(c[e + 2]), Cn = `${xn}
+float teB3(int d) { d = d < 0 ? -d : d; return d == 0 ? ${Sn(0)} : (d == 1 ? ${Sn(1)} : ${Sn(2)}); }
 float teSpacing(int levels) {
-  float sigma = ${X(l)} * max(teRadius(), 1.0);
+  float sigma = ${J(l)} * max(teRadius(), 1.0);
   float fl = float(levels);
   return sqrt(3.0 * sigma * sigma / (exp2(2.0 * fl) - 1.0));
 }
@@ -1652,7 +1540,7 @@ vec3 teBlur(vec3 centre, float spacing) {
   }
   return vec3(sum, centre.z);
 }
-`, Tn = `${Sn}
+`, wn = `${xn}
 float teSpacing(int levels) {
   float r = teRadius();
   float dsr = r < 4.0 ? 1.0 : floor(r / 4.0);
@@ -1665,7 +1553,7 @@ vec3 teBlur(vec3 centre, float spacing) {
            + readPrev(vUv + vec2(-o, o) * uTexel).xy + readPrev(vUv + vec2(o, o) * uTexel).xy;
   return vec3(0.25 * sum, centre.z);
 }
-`, En = X(o), Dn = `
+`, Tn = J(o), En = `
 int levels = fLevels;
 int per = levels + 1;
 int iteration = uPassIndex / per;
@@ -1675,16 +1563,16 @@ if (k == 0) {
   c = teState(m);
 } else {
   float spacing = teSpacing(levels) * exp2(float(k - 1));
-  if (spacing >= ${En}) c = teBlur(c, spacing);
+  if (spacing >= ${Tn}) c = teBlur(c, spacing);
   if (k == levels) c.y = max(c.y - c.x * c.x, 0.0);
 }
-`, On = `
+`, Dn = `
 int levels = fLevels;
 int per = 2 * levels + 2;
 int iteration = uPassIndex / per;
 int k = uPassIndex - iteration * per;
 if (k == 0) {
-  float m = iteration == 0 ? teMask(c) : max(c.x * c.z + c.y, ${bn});
+  float m = iteration == 0 ? teMask(c) : max(c.x * c.z + c.y, ${yn});
   c = teState(m);
 } else if (k == levels + 1) {
   float a = c.y / max(c.y + fEps, 1.0e-15);
@@ -1692,20 +1580,20 @@ if (k == 0) {
 } else {
   int level = k <= levels ? k - 1 : k - levels - 2;
   float spacing = teSpacing(levels) * exp2(float(level));
-  if (spacing >= ${En}) c = teBlur(c, spacing);
+  if (spacing >= ${Tn}) c = teBlur(c, spacing);
   if (k == levels) c.y = max(c.y - c.x * c.x, 0.0);
 }
-`, kn = t.map((e, t) => `teGauss(e, ${X(e)}) * ${t < 4 ? "w0" : "w1"}.${"xyzw"[t % 4]}`).join("\n    + "), An = `${xn}
+`, On = t.map((e, t) => `teGauss(e, ${J(e)}) * ${t < 4 ? "w0" : "w1"}.${"xyzw"[t % 4]}`).join("\n    + "), kn = `${bn}
 float teGauss(float e, float centre) {
   float d = e - centre;
   return exp(-d * d * gDenom);
 }
 float teGain(float m) {
-  float e = clamp(log2(m), ${X(-8)}, ${X(0)});
-  float s = ${kn};
-  return clamp(s, ${X(i)}, ${X(4)});
+  float e = clamp(log2(m), ${J(-8)}, ${J(0)});
+  float s = ${On};
+  return clamp(s, ${J(i)}, ${J(4)});
 }
-`, jn = "\nfloat teMaskOut = -1.0;\nif (on > 0.5 || probe > 0.5) {\n  float m = teMask(lin);\n  float mi = m;\n  float mp = m;\n  if (fMode == 2) {\n    mi = fIterations > 1 ? stageResult.z : m;\n    mp = teEigfBlend(mi, stageResult.x, stageResult.y);\n  } else if (fMode == 1) {\n    mp = teFloor(stageResult.x * m + stageResult.y);\n  }\n  if (fMode != 0 && fAverage == 1) mp = sqrt(mi * mp);\n  teMaskOut = mp;\n  if (on > 0.5) lin *= teGain(mp);\n}\n", Mn = "\nfloat tm = isv_toneEqualizerMask;\nif (mode == 1) {\n  c = tm > 0.0 ? vec3(sqrt(clamp((tm - 0.00390625) / 0.99609375, 0.0, 1.0))) : vec3(0.5);\n} else if (mode == 2) {\n  if (tm > 0.0) {\n    float q = floor(clamp((log2(tm) + 16.0) / 24.0, 0.0, 1.0) * 65535.0 + 0.5);\n    float hi = floor(q / 256.0);\n    c = vec3(hi / 255.0, (q - hi * 256.0) / 255.0, 1.0);\n  } else {\n    c = vec3(0.0);\n  }\n}\n", Nn = [
+`, An = "\nfloat teMaskOut = -1.0;\nif (on > 0.5 || probe > 0.5) {\n  float m = teMask(lin);\n  float mi = m;\n  float mp = m;\n  if (fMode == 2) {\n    mi = fIterations > 1 ? stageResult.z : m;\n    mp = teEigfBlend(mi, stageResult.x, stageResult.y);\n  } else if (fMode == 1) {\n    mp = teFloor(stageResult.x * m + stageResult.y);\n  }\n  if (fMode != 0 && fAverage == 1) mp = sqrt(mi * mp);\n  teMaskOut = mp;\n  if (on > 0.5) lin *= teGain(mp);\n}\n", jn = "\nfloat tm = isv_toneEqualizerMask;\nif (mode == 1) {\n  c = tm > 0.0 ? vec3(sqrt(clamp((tm - 0.00390625) / 0.99609375, 0.0, 1.0))) : vec3(0.5);\n} else if (mode == 2) {\n  if (tm > 0.0) {\n    float q = floor(clamp((log2(tm) + 16.0) / 24.0, 0.0, 1.0) * 65535.0 + 0.5);\n    float hi = floor(q / 256.0);\n    c = vec3(hi / 255.0, (q - hi * 256.0) / 255.0, 1.0);\n  } else {\n    c = vec3(0.0);\n  }\n}\n", Mn = [
 	"−8 EV",
 	"−7 EV",
 	"−6 EV",
@@ -1715,16 +1603,16 @@ float teGain(float m) {
 	"−2 EV",
 	"−1 EV",
 	"+0 EV"
-], Z = (e, t, n) => ({
+], Y = (e, t, n) => ({
 	key: e,
 	glslType: "float",
 	default: 0,
 	...n ? { range: n } : {},
 	...t ? { label: t } : {}
-}), Q = (e, t, n) => ({
-	...Z(e, t, n),
+}), X = (e, t, n) => ({
+	...Y(e, t, n),
 	glslType: "int"
-}), Pn = (e) => ({
+}), Nn = (e) => ({
 	key: e,
 	glslType: "vec4",
 	default: [
@@ -1733,76 +1621,102 @@ float teGain(float m) {
 		0,
 		0
 	]
-}), Fn = [
-	...M.map((e, t) => Z(e, Nn[t], {
+}), Z = (e) => ({
+	...e,
+	computed: !0
+}), Q = (e, t) => ({
+	...e,
+	display: t
+}), Pn = [
+	"EIGF",
+	"Averaged EIGF",
+	"Guided filter",
+	"Averaged guided filter",
+	"No"
+], Fn = [
+	"RGB euclidean norm",
+	"RGB average",
+	"HSL lightness",
+	"HSV value / RGB max",
+	"RGB sum",
+	"RGB power norm",
+	"RGB geometric mean"
+], In = [
+	...A.map((e, t) => Y(e, Mn[t], {
 		min: -2,
 		max: 2,
 		step: .01
 	})),
-	Z("smoothing", "curve smoothing", {
+	Y("smoothing", "curve smoothing", {
 		min: -2.33,
 		max: 1.67,
 		step: .01
 	}),
-	Z("exposureBoost", "mask exposure", {
+	Y("exposureBoost", "mask exposure", {
 		min: -16,
 		max: 16,
 		step: .01
 	}),
-	Z("contrastBoost", "mask contrast", {
+	Y("contrastBoost", "mask contrast", {
 		min: -16,
 		max: 16,
 		step: .01
 	}),
-	Q("details", "preserve details", {
+	Q(X("details", "preserve details", {
 		min: 0,
 		max: 4,
 		step: 1
-	}),
-	Q("estimator", "luminance estimator", {
+	}), { options: Pn }),
+	Q(X("estimator", "luminance estimator", {
 		min: 0,
 		max: 6,
 		step: 1
-	}),
-	Q("diffusion", "filter diffusion", {
+	}), { options: Fn }),
+	Q(X("diffusion", "filter diffusion", {
 		min: 0,
 		max: 19,
 		step: 1
-	}),
-	Z("diameter", "smoothing diameter", {
+	}), { offset: 1 }),
+	Q(Y("diameter", "smoothing diameter", {
 		min: -4.99,
 		max: 95,
 		step: .1
+	}), {
+		offset: 5,
+		decimals: 1
 	}),
-	Z("feathering", "feathering", {
+	Q(Y("feathering", "feathering", {
 		min: -.99,
 		max: 9999,
 		step: .01
+	}), {
+		offset: 1,
+		decimals: 2
 	})
-], In = [
-	Z("fEps"),
-	Z("fExposure"),
-	Z("fFulcrum"),
-	Z("fContrast"),
-	Q("fNorm")
 ], Ln = [
-	Z("on"),
-	Z("probe"),
-	Pn("w0"),
-	Pn("w1"),
-	Z("gDenom"),
-	Q("fMode"),
-	Q("fAverage"),
-	Q("fIterations"),
-	...In
+	Z(Y("fEps")),
+	Z(Y("fExposure")),
+	Z(Y("fFulcrum")),
+	Z(Y("fContrast")),
+	Z(X("fNorm"))
 ], Rn = [
-	Q("fLevels"),
-	Z("fDiameter"),
-	...In
+	Z(Y("on")),
+	Z(Y("probe")),
+	Z(Nn("w0")),
+	Z(Nn("w1")),
+	Z(Y("gDenom")),
+	Z(X("fMode")),
+	Z(X("fAverage")),
+	Z(X("fIterations")),
+	...Ln
+], zn = [
+	Z(X("fLevels")),
+	Z(Y("fDiameter")),
+	...Ln
 ];
-function zn() {
+function Bn() {
 	return {
-		id: Me,
+		id: k,
 		name: "Tone Equalizer",
 		phase: "scene-linear",
 		priority: 50,
@@ -1811,28 +1725,33 @@ function zn() {
 			encoding: "linear",
 			primaries: "rec2020"
 		},
-		glsl: jn,
-		helpers: An,
-		uniforms: [...Fn, ...Ln],
+		glsl: An,
+		helpers: kn,
+		uniforms: [...In, ...Rn],
 		passes: [{
-			glsl: Dn,
-			helpers: wn,
+			glsl: En,
+			helpers: Cn,
 			iterations: {
 				key: "fDrawsEigf",
 				max: 300
 			},
-			uniforms: [...Rn, Q("fDrawsEigf")]
+			uniforms: [...zn, Z(X("fDrawsEigf"))]
 		}, {
-			glsl: On,
-			helpers: Tn,
+			glsl: Dn,
+			helpers: wn,
 			iterations: {
 				key: "fDrawsGuided",
 				max: 600
 			},
-			uniforms: [...Rn, Q("fDrawsGuided")]
+			uniforms: [...zn, Z(X("fDrawsGuided"))]
 		}],
+		computeUniforms: ({ paramBag: e }) => {
+			let t = new Set(Ie.map((e) => j(e))), n = {};
+			for (let [r, i] of Object.entries(L(F(e)))) t.has(r) || (n[r.slice(k.length + 1)] = i);
+			return n;
+		},
 		produces: [{
-			name: Pe,
+			name: Fe,
 			glslType: "float",
 			producer: "teMaskOut"
 		}],
@@ -1840,9 +1759,9 @@ function zn() {
 		mask: { maskable: !0 }
 	};
 }
-function Bn() {
+function Vn() {
 	return {
-		id: Ne,
+		id: Pe,
 		name: "Tone Equalizer mask view",
 		phase: "output-encode",
 		priority: 1e5,
@@ -1850,34 +1769,34 @@ function Bn() {
 			encoding: "perceptual",
 			primaries: "rec709"
 		},
-		glsl: Mn,
+		glsl: jn,
 		uniforms: [{
 			key: "mode",
 			glslType: "int",
 			default: 0
 		}],
 		dormantWhen: { mode: 0 },
-		consumes: [Pe],
+		consumes: [Fe],
 		presetScope: "per-image"
 	};
 }
-function Vn() {
-	return [zn(), Bn()];
+function Hn() {
+	return [Bn(), Vn()];
 }
 //#endregion
 //#region src/index.ts
-var Hn = `${j}.panel`, Un = `${j}.overlay`, $ = null, Wn = null;
-function Gn() {
-	let e = B().stores.useDevelopStore.getState();
-	e.setDynParams(Ke()), H().getState().setUnstable(!1), e.commitEdit("Tone Equalizer reset");
+var Un = `${O}.panel`, Wn = `${O}.overlay`, $ = null, Gn = null;
+function Kn() {
+	let e = R().stores.useDevelopStore.getState();
+	e.setDynParams(qe()), B().getState().setUnstable(!1), e.commitEdit("Tone Equalizer reset", { detail: "All settings" });
 }
-function Kn(e) {
-	Ze(e), et();
-	for (let t of Vn()) e.registerProcessingStage(t);
+function qn(e) {
+	Qe(e), tt();
+	for (let t of Hn()) e.registerProcessingStage(t);
 	e.registerPanel({
-		id: Hn,
+		id: Un,
 		title: "Tone Equalizer",
-		component: vn,
+		component: _n,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -1885,38 +1804,38 @@ function Kn(e) {
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: Gn,
+		onReset: Kn,
 		mask: {
-			component: vn,
-			owns: [...Fe, ...Ie].map(N)
+			component: _n,
+			owns: [...Ie, ...Le].map(j)
 		}
 	}), e.registerSlot({
-		id: Un,
+		id: Wn,
 		slot: "develop-canvas-overlay",
-		component: Tt,
+		component: Et,
 		order: 55
-	}), $?.(), Wn?.(), Wn = wt(), $ = e.stores.useDevelopStore.subscribe((e, t) => {
+	}), $?.(), Gn?.(), Gn = Tt(), $ = e.stores.useDevelopStore.subscribe((e, t) => {
 		if (e.photoId !== t.photoId) {
-			let e = H().getState();
+			let e = B().getState();
 			e.setShowMask(!1), e.setAdjusting(!1), e.setUnstable(!1);
 		}
 		if (e.params.masks !== t.params.masks) for (let n of e.params.masks) {
 			if (t.params.masks.some((e) => e.id === n.id && e.bag === n.bag)) continue;
-			let r = n.bag ? Je(n.bag) : null;
+			let r = n.bag ? Ye(n.bag) : null;
 			r && e.updateMaskBag(n.id, r);
 		}
 		if (e.paramBag === t.paramBag) return;
-		let n = Je(e.paramBag);
+		let n = Ye(e.paramBag);
 		n && e.setDynParams(n);
 	});
 }
-function qn() {
+function Jn() {
 	if (!$) return;
 	$(), $ = null;
-	let e = H().getState();
-	e.setAdjusting(!1), Wn?.(), Wn = null, e.setShowMask(!1);
+	let e = B().getState();
+	e.setAdjusting(!1), Gn?.(), Gn = null, e.setShowMask(!1);
 }
 //#endregion
-export { Kn as activate, qn as deactivate };
+export { qn as activate, Jn as deactivate };
 
 //# sourceMappingURL=index.js.map

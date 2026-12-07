@@ -12,7 +12,9 @@ Requires Safelight 3.2.9 or later.
 
 - **Simple**: the nine bands, ±2 EV each.
 - **Advanced**: the curve over the mask's histogram. Drag it, 4 EV per graph
-  height around the pointer; double-click resets it. *Curve smoothing* sets
+  height around the pointer; double-click resets it. The row under the graph
+  names the band under the pointer and its correction; type a value there to
+  set that band. *Curve smoothing* sets
   how wide each band reaches. *Mask exposure* and *Mask contrast* (the mask's
   compensations) spread the mask over the bands; **Auto exposure** and **Auto contrast** below
   them set each from the histogram, as the upstream module's auto buttons do.

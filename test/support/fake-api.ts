@@ -1,12 +1,15 @@
 // A stand-in Safelight API over real React and zustand: the develop store
 // holds a param bag and records commits; renders, captures and registrations
 // are recorded; the ui kit and the Slider are plain DOM so Testing Library can
-// find controls by their labels.
+// find controls by their labels. Core's BandCurveEditor is a stub that keeps
+// the props it was last drawn with, so a test can drive its gestures'
+// callbacks and its painters.
 
 import * as React from "react";
 import { create, type StoreApi } from "zustand";
 import type {
   AppStore,
+  BandCurveEditorProps,
   ButtonProps,
   CanvasTool,
   DevelopOverlayState,
@@ -59,7 +62,7 @@ type FakeMembers = Pick<
   | "unregisterSlot"
 > & {
   settings: Pick<SafelightAPI["settings"], "get" | "set">;
-  components: Pick<SafelightAPI["components"], "Slider">;
+  components: Pick<SafelightAPI["components"], "Slider" | "BandCurveEditor">;
   ui: FakeUiKit & Pick<SafelightAPI["ui"], "useResolvedTokens" | "notify">;
   stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
   cursors: Pick<SafelightAPI["cursors"], "resolve">;
@@ -173,7 +176,11 @@ export interface Rig {
   api: SafelightAPI;
   develop: AppStore<DevelopState>;
   ui: FakeUiKit;
+  /** The latest props of the band curve editor, or null before it is drawn. */
+  bandEditor(): BandCurveEditorProps | null;
   commits: string[];
+  /** The commit detail given with each commit that gave one, as "label: detail". */
+  details: string[];
   /** The paramBag of each renderPhotoFrame call. */
   renders: Record<string, unknown>[];
   /** The options of each renderPhotoFrame call, in step with `renders`; {} where none were passed. */
@@ -211,6 +218,12 @@ export function fakeApi(
   renderFrames?: () => Promise<ImageBitmap | null>,
 ): Rig {
   const commits: string[] = [];
+  const details: string[] = [];
+  let bandEditor: BandCurveEditorProps | null = null;
+  const BandCurveEditor = (props: BandCurveEditorProps) => {
+    bandEditor = props;
+    return e("div", { "data-band-editor": "", "aria-label": props.label, title: props.title });
+  };
   const renders: Record<string, unknown>[] = [];
   const renderOptions: RenderOptions[] = [];
   const captures: CaptureOptions[] = [];
@@ -255,14 +268,20 @@ export function fakeApi(
     getParam: (key) => develop.getState().paramBag[key],
     getParams: () => develop.getState().paramBag,
     setParams: (patch) => develop.getState().setDynParams(patch),
-    commit: (label) => void develop.getState().commitEdit(label),
+    commit: (label, options) => {
+      if (options?.detail) details.push(`${label}: ${options.detail}`);
+      void develop.getState().commitEdit(label);
+    },
   };
   const maskScope: ParamScope = {
     maskId: MASK_ID,
     getParam: (key) => maskBag()[key],
     getParams: maskBag,
     setParams: (patch) => develop.getState().updateMaskBag(MASK_ID, patch),
-    commit: (label) => void commits.push(`mask: ${label}`),
+    commit: (label, options) => {
+      if (options?.detail) details.push(`mask: ${label}: ${options.detail}`);
+      commits.push(`mask: ${label}`);
+    },
   };
   const members: FakeMembers = {
     version: 1,
@@ -277,7 +296,7 @@ export function fakeApi(
       get: <T,>(key: string, fallback: T): T => (settings.has(key) ? (settings.get(key) as T) : fallback),
       set: (key, value) => void settings.set(key, value),
     },
-    components: { Slider },
+    components: { Slider, BandCurveEditor },
     ui: {
       ...ui,
       useResolvedTokens: () => resolved((state) => state.tokens),
@@ -330,7 +349,9 @@ export function fakeApi(
     api,
     develop,
     ui,
+    bandEditor: () => bandEditor,
     commits,
+    details,
     renders,
     renderOptions,
     captures,

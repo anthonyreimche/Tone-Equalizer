@@ -13,8 +13,8 @@ import {
   VIEW_GLSL,
 } from "./glsl";
 import { EIGF_MAX_DRAWS, GUIDED_MAX_DRAWS } from "./model";
-import { BAND_KEYS, MASK_VARIABLE, STAGE_ID, VIEW_STAGE_ID } from "./params";
-import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import { BAND_KEYS, EDIT_KEYS, MASK_VARIABLE, STAGE_ID, VIEW_STAGE_ID, deriveAll, qualified, readParams } from "./params";
+import type { ParamDisplay, ProcessingStageContribution, UniformDeclaration } from "./safelight";
 
 const BAND_LABELS = ["−8 EV", "−7 EV", "−6 EV", "−5 EV", "−4 EV", "−3 EV", "−2 EV", "−1 EV", "+0 EV"];
 
@@ -30,6 +30,20 @@ const int = (key: string, label?: string, range?: UniformDeclaration["range"]): 
   glslType: "int",
 });
 const vec4 = (key: string): UniformDeclaration => ({ key, glslType: "vec4", default: [0, 0, 0, 0] });
+/** A key the stage works out from the edit's own: it rides the bag but is never an edit. */
+const mirror = (u: UniformDeclaration): UniformDeclaration => ({ ...u, computed: true });
+const withDisplay = (u: UniformDeclaration, display: ParamDisplay): UniformDeclaration => ({ ...u, display });
+
+const DETAIL_NAMES = ["EIGF", "Averaged EIGF", "Guided filter", "Averaged guided filter", "No"];
+const ESTIMATOR_NAMES = [
+  "RGB euclidean norm",
+  "RGB average",
+  "HSL lightness",
+  "HSV value / RGB max",
+  "RGB sum",
+  "RGB power norm",
+  "RGB geometric mean",
+];
 
 /** The edit's keys: unused by the GLSL, declared so the param registry and the
  *  preset dialogue know them. Ranges are in the stored (offset) units. */
@@ -38,39 +52,39 @@ export const EDIT_UNIFORMS: UniformDeclaration[] = [
   float("smoothing", "curve smoothing", { min: -2.33, max: 1.67, step: 0.01 }),
   float("exposureBoost", "mask exposure", { min: -16, max: 16, step: 0.01 }),
   float("contrastBoost", "mask contrast", { min: -16, max: 16, step: 0.01 }),
-  int("details", "preserve details", { min: 0, max: 4, step: 1 }),
-  int("estimator", "luminance estimator", { min: 0, max: 6, step: 1 }),
-  int("diffusion", "filter diffusion", { min: 0, max: 19, step: 1 }),
-  float("diameter", "smoothing diameter", { min: -4.99, max: 95, step: 0.1 }),
-  float("feathering", "feathering", { min: -0.99, max: 9999, step: 0.01 }),
+  withDisplay(int("details", "preserve details", { min: 0, max: 4, step: 1 }), { options: DETAIL_NAMES }),
+  withDisplay(int("estimator", "luminance estimator", { min: 0, max: 6, step: 1 }), { options: ESTIMATOR_NAMES }),
+  withDisplay(int("diffusion", "filter diffusion", { min: 0, max: 19, step: 1 }), { offset: 1 }),
+  withDisplay(float("diameter", "smoothing diameter", { min: -4.99, max: 95, step: 0.1 }), { offset: 5, decimals: 1 }),
+  withDisplay(float("feathering", "feathering", { min: -0.99, max: 9999, step: 0.01 }), { offset: 1, decimals: 2 }),
 ];
 
 /** The keys the mask code reads in the passes and in the inline alike; one list, so the two programs cannot drift. */
 const MASK_UNIFORMS: UniformDeclaration[] = [
-  float("fEps"),
-  float("fExposure"),
-  float("fFulcrum"),
-  float("fContrast"),
-  int("fNorm"),
+  mirror(float("fEps")),
+  mirror(float("fExposure")),
+  mirror(float("fFulcrum")),
+  mirror(float("fContrast")),
+  mirror(int("fNorm")),
 ];
 
 /** Read by the inline. */
 export const INLINE_UNIFORMS: UniformDeclaration[] = [
-  float("on"),
-  float("probe"),
-  vec4("w0"),
-  vec4("w1"),
-  float("gDenom"),
-  int("fMode"),
-  int("fAverage"),
-  int("fIterations"),
+  mirror(float("on")),
+  mirror(float("probe")),
+  mirror(vec4("w0")),
+  mirror(vec4("w1")),
+  mirror(float("gDenom")),
+  mirror(int("fMode")),
+  mirror(int("fAverage")),
+  mirror(int("fIterations")),
   ...MASK_UNIFORMS,
 ];
 
 /** Read by both passes; each pass adds its own draw-count key. */
 export const PASS_UNIFORMS: UniformDeclaration[] = [
-  int("fLevels"),
-  float("fDiameter"),
+  mirror(int("fLevels")),
+  mirror(float("fDiameter")),
   ...MASK_UNIFORMS,
 ];
 
@@ -90,15 +104,23 @@ export function correctionStage(): ProcessingStageContribution {
         glsl: EIGF_PASS_GLSL,
         helpers: EIGF_HELPERS_GLSL,
         iterations: { key: "fDrawsEigf", max: EIGF_MAX_DRAWS },
-        uniforms: [...PASS_UNIFORMS, int("fDrawsEigf")],
+        uniforms: [...PASS_UNIFORMS, mirror(int("fDrawsEigf"))],
       },
       {
         glsl: GUIDED_PASS_GLSL,
         helpers: GUIDED_HELPERS_GLSL,
         iterations: { key: "fDrawsGuided", max: GUIDED_MAX_DRAWS },
-        uniforms: [...PASS_UNIFORMS, int("fDrawsGuided")],
+        uniforms: [...PASS_UNIFORMS, mirror(int("fDrawsGuided"))],
       },
     ],
+    computeUniforms: ({ paramBag }) => {
+      const edit = new Set<string>(EDIT_KEYS.map((key) => qualified(key)));
+      const values: Record<string, number | number[]> = {};
+      for (const [key, value] of Object.entries(deriveAll(readParams(paramBag)))) {
+        if (!edit.has(key)) values[key.slice(STAGE_ID.length + 1)] = value;
+      }
+      return values;
+    },
     produces: [{ name: MASK_VARIABLE, glslType: "float", producer: "teMaskOut" }],
     presetScope: "global",
     // A mask's copy runs its own filter with the mask's settings; what it

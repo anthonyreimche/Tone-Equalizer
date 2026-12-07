@@ -11,6 +11,7 @@
 
 import type { ReactNode } from "react";
 import { ToneGraph } from "./Graph";
+import { bandLabel } from "./graph-model";
 import { autoContrast, autoExposure, type LogHistogram } from "./measure";
 import { CENTERS_PARAMS, DEFAULT_PARAMS, type Details, type Estimator, type Params } from "./model";
 import { HARD, deriveAll, fitOf, readParams } from "./params";
@@ -42,8 +43,6 @@ export interface SliderSpec {
   /** The full name, shown as a tooltip where the label is shortened. */
   readonly tooltip?: string;
 }
-
-const bandLabel = (ev: number) => (ev === 0 ? "+0 EV" : `−${-ev} EV`);
 
 export const BAND_SLIDERS: readonly SliderSpec[] = CENTERS_PARAMS.map((ev, i) => ({
   label: bandLabel(ev),
@@ -235,7 +234,7 @@ export function TonePanel() {
     if (!inMask) store().getState().setUnstable(false);
     scope.setParams(deriveAll(next));
   };
-  const commit = (what: string) => scope.commit(`Tone Equalizer ${what}`);
+  const commit = (what: string, detail?: string) => scope.commit(`Tone Equalizer ${what}`, detail ? { detail } : undefined);
 
   const slider = (spec: SliderSpec): ReactNode => {
     const value = shownValue(spec, spec.read(p));
@@ -341,7 +340,7 @@ export function TonePanel() {
       const preset = PRESETS.find((x) => x.name === name);
       if (!preset) return;
       apply(preset.params);
-      commit(`preset ${preset.name}`);
+      commit("preset", preset.name);
     },
   });
 
