@@ -46,6 +46,10 @@ Requires Safelight 3.2.9 or later.
 The panel measures the mask while it is expanded, after every edit and even on
 an untouched photo, so collapse it when you're done.
 
+## Languages
+
+From 1.3.0, on Safelight 3.2.11 or newer, the panel, its presets and the graph follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. The band labels (−8 EV … +0 EV) are numbers and read the same in every language. Undo's step names stay in English, because they are saved with the edit.
+
 ## Differences from the upstream module
 
 The maths is the upstream module's; these are the places the port can't or

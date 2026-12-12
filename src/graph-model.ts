@@ -45,13 +45,14 @@ export function overflowWarnings(h: LogHistogram): { highlights: boolean; shadow
   return { highlights: h.last > -0.1, shadows: h.first < -7.9 };
 }
 
-/** The graph's tooltip, with a line for each overflow mark it draws. */
-export function graphTooltip(warn: { highlights: boolean; shadows: boolean } | null): string {
-  const lines = ["Drag to shape the curve; double-click to reset it"];
+/** The graph's tooltip, with a line for each overflow mark it draws, each
+ *  line through `t` (api.i18n's, in the panel). */
+export function graphTooltip(warn: { highlights: boolean; shadows: boolean } | null, t: (key: string) => string = (key) => key): string {
+  const lines = [t("Drag to shape the curve; double-click to reset it")];
   if (warn?.highlights)
-    lines.push("Top-right mark: the brightest 5 % of the mask reaches 0 EV, past the last band; lower Mask exposure or Mask contrast to bring it in");
+    lines.push(t("Top-right mark: the brightest 5 % of the mask reaches 0 EV, past the last band; lower Mask exposure or Mask contrast to bring it in"));
   if (warn?.shadows)
-    lines.push("Top-left mark: the darkest 5 % of the mask reaches −8 EV, past the first band; raise Mask exposure or lower Mask contrast to bring it in");
+    lines.push(t("Top-left mark: the darkest 5 % of the mask reaches −8 EV, past the first band; raise Mask exposure or lower Mask contrast to bring it in"));
   return lines.join("\n");
 }
 

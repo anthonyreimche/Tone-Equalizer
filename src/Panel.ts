@@ -42,6 +42,8 @@ export interface SliderSpec {
   readonly commitLabel: string;
   /** The full name, shown as a tooltip where the label is shortened. */
   readonly tooltip?: string;
+  /** A number and its unit, shown as is in every language. */
+  readonly numeric?: boolean;
 }
 
 export const BAND_SLIDERS: readonly SliderSpec[] = CENTERS_PARAMS.map((ev, i) => ({
@@ -54,6 +56,7 @@ export const BAND_SLIDERS: readonly SliderSpec[] = CENTERS_PARAMS.map((ev, i) =>
   read: (p) => p.bands[i],
   write: (p, value) => ({ ...p, bands: p.bands.map((b, k) => (k === i ? value : b)) }),
   commitLabel: bandLabel(ev),
+  numeric: true,
 }));
 
 export const SMOOTHING_SLIDER: SliderSpec = {
@@ -209,6 +212,7 @@ export function TonePanel() {
   const unstable = store()((s) => s.unstable) && !inMask;
   const p = readParams(scope.getParams());
   const visible = visibleControls(p.details);
+  const t = api().i18n.useT();
   const warn = tab === "advanced" && (unstable || (!fitOf(p).valid && p.bands.some((b) => b !== 0)));
 
   useEffect(() => {
@@ -224,7 +228,7 @@ export function TonePanel() {
 
   useEffect(() => {
     if (!warn) return undefined;
-    const notice = api().ui.notify({ message: UNSTABLE_MESSAGE, tone: "warning" });
+    const notice = api().ui.notify({ message: t(UNSTABLE_MESSAGE), tone: "warning" });
     return () => notice.close();
   }, [warn]);
 
@@ -241,8 +245,8 @@ export function TonePanel() {
     const span = sliderSpan(spec, value);
     return h(Slider, {
       key: spec.label,
-      label: spec.label,
-      title: spec.tooltip,
+      label: spec.numeric ? spec.label : t(spec.label),
+      title: spec.tooltip && t(spec.tooltip),
       value,
       min: span.min,
       max: span.max,
@@ -256,11 +260,11 @@ export function TonePanel() {
   const choose = <T extends string>(label: string, value: T, options: readonly { value: T; label: string }[], set: (v: T) => Params, what: string) =>
     h(
       Field,
-      { key: label, label },
+      { key: label, label: t(label) },
       h(Select, {
         value,
-        ariaLabel: label,
-        options: options.map((o) => ({ value: o.value, label: o.label })),
+        ariaLabel: t(label),
+        options: options.map((o) => ({ value: o.value, label: t(o.label) })),
         onChange: (v: string) => {
           const picked = options.find((o) => o.value === v);
           if (!picked) return;
@@ -276,8 +280,8 @@ export function TonePanel() {
       {
         size: "sm",
         disabled: !ready,
-        "aria-label": title,
-        title: ready ? title : "Wait for the preview to finish recomputing",
+        "aria-label": t(title),
+        title: ready ? t(title) : t("Wait for the preview to finish recomputing"),
         onClick: () => {
           const histogram = measured();
           if (!histogram) return;
@@ -287,7 +291,7 @@ export function TonePanel() {
           commit(what);
         },
       },
-      label,
+      t(label),
     );
 
   const advancedPage = (): ReactNode[] => {
@@ -333,9 +337,9 @@ export function TonePanel() {
 
   const presetMenu = h(Select, {
     value: "",
-    placeholder: "Preset",
-    ariaLabel: "Preset",
-    options: PRESETS.map((preset) => ({ value: preset.name, label: preset.name })),
+    placeholder: t("Preset"),
+    ariaLabel: t("Preset"),
+    options: PRESETS.map((preset) => ({ value: preset.name, label: t(preset.name) })),
     onChange: (name: string) => {
       const preset = PRESETS.find((x) => x.name === name);
       if (!preset) return;
@@ -352,9 +356,9 @@ export function TonePanel() {
     h(SegmentedControl, {
       value: tab,
       size: "sm",
-      options: TABS.map((t) => ({ value: t.value, label: t.label })),
+      options: TABS.map((o) => ({ value: o.value, label: t(o.label) })),
       onChange: (v: string) => {
-        const picked = TABS.find((t) => t.value === v);
+        const picked = TABS.find((o) => o.value === v);
         if (!picked) return;
         setTab(picked.value);
         api().settings.set(TAB_SETTING, picked.value);
@@ -363,12 +367,12 @@ export function TonePanel() {
     h(Stack, { gap: 4 }, ...pages[tab]()),
     inMask
       ? null
-      : h(Toggle, { label: "Display exposure mask", checked: showMask, onChange: (on: boolean) => store().getState().setShowMask(on) }),
+      : h(Toggle, { label: t("Display exposure mask"), checked: showMask, onChange: (on: boolean) => store().getState().setShowMask(on) }),
     inMask
       ? null
       : h(Toggle, {
-          label: "Adjust on image",
-          title: ADJUST_TOOLTIP,
+          label: t("Adjust on image"),
+          title: t(ADJUST_TOOLTIP),
           checked: adjusting,
           onChange: (on: boolean) => store().getState().setAdjusting(on),
         }),

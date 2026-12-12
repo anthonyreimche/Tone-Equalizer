@@ -60,6 +60,7 @@ type FakeMembers = Pick<
   | "registerPanel"
   | "registerSlot"
   | "unregisterSlot"
+  | "i18n"
 > & {
   settings: Pick<SafelightAPI["settings"], "get" | "set">;
   components: Pick<SafelightAPI["components"], "Slider" | "BandCurveEditor">;
@@ -208,7 +209,13 @@ export interface Rig {
   inMask(bag?: Record<string, unknown>): void;
   /** The mask's bag as the develop store holds it now. */
   maskBag(): Readonly<Record<string, unknown>>;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 /** `frames` answers renderPhotoFrame and captureFrame; without it they never settle.
  *  `renderFrames` answers renderPhotoFrame alone, and may resolve null as the host can. */
@@ -216,7 +223,13 @@ export function fakeApi(
   bag: Record<string, unknown> = {},
   frames?: () => Promise<ImageBitmap>,
   renderFrames?: () => Promise<ImageBitmap | null>,
+  { language = "en", messages = {} as Record<string, string> } = {},
 ): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const commits: string[] = [];
   const details: string[] = [];
   let bandEditor: BandCurveEditorProps | null = null;
@@ -296,6 +309,13 @@ export function fakeApi(
       get: <T,>(key: string, fallback: T): T => (settings.has(key) ? (settings.get(key) as T) : fallback),
       set: (key, value) => void settings.set(key, value),
     },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     components: { Slider, BandCurveEditor },
     ui: {
       ...ui,
@@ -368,5 +388,6 @@ export function fakeApi(
     unregisteredSlots,
     inMask,
     maskBag,
+    asked,
   };
 }

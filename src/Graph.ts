@@ -106,6 +106,7 @@ export function ToneGraph() {
     if (!inMask) store().getState().setUnstable(on);
   };
   const tokens = api().ui.useResolvedTokens();
+  const t = api().i18n.useT();
   const ink: Ink = { fg: tokens.textPrimary, fill: tokens.textMuted, warn: tokens.warning };
   const p = readParams(scope.getParams());
   const fit = fitOf(p);
@@ -114,7 +115,7 @@ export function ToneGraph() {
   const atRest = p.bands.every((b) => b === 0);
   const curve: BandCurve = {
     values: p.bands,
-    label: "Exposure correction",
+    label: t("Exposure correction"),
     color: unstable || !fit.valid ? ink.warn : undefined,
     baseline: 0,
     evaluate: (x) => (atRest ? 0 : Math.log2(gainAt(MIN_EV + x * SPAN, fit))),
@@ -142,7 +143,7 @@ export function ToneGraph() {
   };
 
   return h(BandCurveEditor, {
-    label: "Tone equalizer curve",
+    label: t("Tone equalizer curve"),
     positions: BAND_POSITIONS,
     curves: [curve],
     range: RANGE,
@@ -153,7 +154,7 @@ export function ToneGraph() {
     readout: true,
     ticks: TICKS,
     highlight: cursorEv === null ? undefined : (nodeNear(cursorEv) ?? undefined),
-    title: graphTooltip(histogram && overflowWarnings(histogram)),
+    title: graphTooltip(histogram && overflowWarnings(histogram), t),
     paintBackground: histogram ? (ctx, plot) => paintHistogram(ctx, plot, histogram, ink) : undefined,
     paintOverlay: (ctx, plot) => paintMarks(ctx, plot, histogram, cursorEv, ink),
     onChange: (bands) => writeBands(bands),
